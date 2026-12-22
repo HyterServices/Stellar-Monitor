@@ -30,7 +30,7 @@ import {
   isTrustedAuthor,
 } from './pr-analysis.mjs';
 import { normalizeWebhookUrl, validateWebhookUrl, buildEmbed, sendDiscord, resolveWebhookUrl, WEBHOOK_CHANGES_ENV, WEBHOOK_LOGS_ENV, COLORS } from './lib/discord.mjs';
-import { extractChangelogSection } from './create-release.mjs';
+import { extractChangelogSection, releaseUploadHost } from './create-release.mjs';
 import { parseMavenDeps } from './security-scan.mjs';
 import { buildProtectionPayload, REQUIRED_CHECKS } from './apply-branch-protection.mjs';
 import { buildPrEmbed } from './notify-pr.mjs';
@@ -487,6 +487,12 @@ await test('extractChangelogSection extrae la seccion 1.0.0 real de CHANGELOG.md
   assert.ok(!notes.includes('## [Unreleased]'));
   assert.ok(!/^\[Unreleased\]:/m.test(notes));
   assert.throws(() => extractChangelogSection(changelog, '9.9.9'), /no contiene/);
+});
+
+await test('releaseUploadHost usa uploads.github.com para adjuntos (api.github.com da 404)', () => {
+  assert.equal(releaseUploadHost('https://api.github.com'), 'https://uploads.github.com');
+  assert.equal(releaseUploadHost('https://api.github.com/'), 'https://uploads.github.com');
+  assert.equal(releaseUploadHost('https://ghe.example.com/api/v3'), 'https://ghe.example.com/api/v3');
 });
 
 await test('CHANGELOG.md tiene seccion para la version actual de pom.xml', () => {
