@@ -49,6 +49,17 @@ function normalizeVersion(version) {
   return v;
 }
 
+/**
+ * Host para subir adjuntos de releases. La API publica de GitHub (api.github.com)
+ * responde 404 al subir adjuntos en este repositorio; el host de subidas
+ * uploads.github.com es el endpoint oficial para ese paso.
+ */
+export function releaseUploadHost(apiUrl) {
+  const base = String(apiUrl || 'https://api.github.com').replace(/\/$/, '');
+  if (base === 'https://api.github.com') return 'https://uploads.github.com';
+  return base;
+}
+
 async function main() {
   const dryRun = process.env.DRY_RUN === '1';
   const version = normalizeVersion(process.env.VERSION);
@@ -107,9 +118,10 @@ async function main() {
 
   try {
     const uploaded = [];
+    const uploadHost = releaseUploadHost(ctx.apiUrl);
     for (const asset of assets) {
       const data = fs.readFileSync(asset.path);
-      const res = await fetch(`${ctx.apiUrl}/repos/${ctx.owner}/${ctx.repo}/releases/${release.id}/assets?name=${encodeURIComponent(asset.name)}`, {
+      const res = await fetch(`${uploadHost}/repos/${ctx.owner}/${ctx.repo}/releases/${release.id}/assets?name=${encodeURIComponent(asset.name)}`, {
         method: 'POST',
         headers: {
           Accept: 'application/vnd.github+json',
