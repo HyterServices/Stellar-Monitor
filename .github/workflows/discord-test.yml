@@ -28,5 +28,6 @@ jobs:
       - name: Enviar mensaje de prueba
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_LOGS_URL: ${{ secrets.DISCORD_WEBHOOK_LOGS_URL }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node .github/scripts/notify-test.mjs

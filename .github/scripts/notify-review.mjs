@@ -22,10 +22,6 @@ export function buildReviewEmbed(result) {
     { name: 'Etiquetas', value: pr.labels.length ? pr.labels.map((l) => `\`${l}\``).join(', ').slice(0, 1024) : 'Sin etiquetas', inline: false },
     { name: 'Hallazgos', value: `Bloqueantes: **${result.counts.blocking}** · Cambios necesarios: **${result.counts.needsChanges}** · Revision humana: **${result.counts.review}** · Avisos: **${result.counts.warnings}**`, inline: false },
   ];
-  if (result.ai?.status) {
-    const aiLabel = { ok: 'completado', skipped_fork: 'omitido (fork)', skipped_bot: 'omitido (bot)', not_configured: 'no configurado', error: 'fallido' }[result.ai.status] || result.ai.status;
-    fields.push({ name: 'Analisis IA', value: aiLabel, inline: true });
-  }
   fields.push({ name: 'Ejecucion', value: `[Ver registro](${result.runUrl})`, inline: true });
 
   let title;

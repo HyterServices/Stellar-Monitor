@@ -6,7 +6,7 @@
  * envia una alerta de seguridad a Discord y falla la ejecucion.
  */
 import { readEvent, repoContext, githubApi } from './lib/github.mjs';
-import { buildEmbed, sendDiscord, COLORS, shortSha } from './lib/discord.mjs';
+import { buildEmbed, sendDiscord, resolveWebhookUrl, WEBHOOK_LOGS_ENV, WEBHOOK_CHANGES_ENV, COLORS, shortSha } from './lib/discord.mjs';
 
 async function findMergedPr(ctx, sha, message) {
   try {
@@ -64,7 +64,9 @@ async function main() {
     ],
     footerText: 'HyterServices · Stellar-Monitor · Control de rama main',
   });
-  const res = await sendDiscord({ embed });
+  // Las alertas de seguridad van al canal de operacion (logs/errores).
+  const webhookUrl = resolveWebhookUrl(WEBHOOK_LOGS_ENV, WEBHOOK_CHANGES_ENV);
+  const res = await sendDiscord({ embed, webhookUrl });
   console.log(`Alerta de push directo enviada a Discord (HTTP ${res.status}).`);
   process.exit(1);
 }

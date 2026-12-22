@@ -29,7 +29,6 @@ Al participar aceptas el [Código de Conducta](CODE_OF_CONDUCT.md). Para reporta
 - **Archivos de automatización:** los PRs de colaboradores externos **no pueden modificar** `.github/workflows`, `.github/scripts`, `CODEOWNERS`, `dependabot.yml` ni las plantillas de issues/PR; el Review Bot los bloquea. Si detectas un problema en la automatización, abre un issue para que un mantenedor lo gestione.
 - **Secretos:** nunca incluyas credenciales, tokens, contraseñas, URLs de webhooks ni claves privadas. El CI escanea el diff y el repositorio; si se detecta un secreto, el PR se bloquea y deberás **rotar** la credencial además de retirarla.
 - **Documentación:** actualiza `README.md`, `DOCUMENTACION.md` o `CHANGELOG.md` cuando tu cambio lo requiera. La sección `[Unreleased]` de `CHANGELOG.md` es el lugar para los cambios pendientes de release.
-- **Contribuciones asistidas por IA:** están permitidas si entiendes y verificas el código. Declara su uso cuando sea relevante. La autoría y la responsabilidad del PR son tuyas; los mantenedores pueden solicitar explicaciones o pruebas adicionales.
 
 ## 4. Proceso de Pull Request
 
@@ -41,14 +40,14 @@ Al participar aceptas el [Código de Conducta](CODE_OF_CONDUCT.md). Para reporta
    - Catálogo completo y reglas: [`.github/LABELS.md`](.github/LABELS.md).
 3. **Validaciones automáticas:** se ejecutan en cada apertura, actualización o cambio de etiquetas:
    - **Label Gate** (`PR · Label Gate`): coherencia de etiquetas.
-   - **Review Bot** (`PR · Review Bot`): análisis determinista + IA opcional (solo PRs internos).
+   - **Review Bot** (`PR · Review Bot`): análisis determinista con reglas propias del repositorio.
    - **CI · Build & Tests:** `mvn clean verify` y verificación de artefactos.
    - **Security · Audit:** OSV sobre dependencias Maven de runtime/compile + escaneo de secretos.
 4. **Estados del Review Bot:** el bot publica un comentario fijo (se actualiza, no se duplica) y un estado de commit `stellar/review`:
    - `APPROVED FOR MAINTAINER REVIEW`: sin hallazgos automáticos. **No es una aprobación**; requiere revisión y merge de un mantenedor.
-   - `NEEDS CHANGES`: falta descripción, el diff está vacío o hay cambios solicitados (incluye recomendación de la IA cuando aplica). Corrige y actualiza el PR.
+   - `NEEDS CHANGES`: falta descripción, el diff está vacío o hay cambios solicitados. Corrige y actualiza el PR.
    - `BLOCKED`: secretos, archivos sensibles/binarios, workflow manipulados o problemas equivalentes. Requiere atención inmediata.
-   - `REVIEW REQUIRED`: hay puntos que un humano debe evaluar (patrones riesgosos, incoherencias, PR grande, IA no completada, etc.).
+   - `REVIEW REQUIRED`: hay puntos que un humano debe evaluar (patrones riesgosos, incoherencias, PR grande, etc.).
 5. **Revisión humana:** un mantenedor revisa el código, puede solicitar cambios (`Request changes`) o aprobar (`Approve`). Los mantenedores aplican `needs-review`, `needs-changes`, `blocked` o `approved` según corresponda. La aprobación automática no existe.
 6. **Integración:** cuando el PR está aprobado por un mantenedor, las validaciones pasan y las etiquetas son correctas, un mantenedor lo fusiona con **squash**. La rama se elimina automáticamente. La integración se notifica en Discord.
 
@@ -58,16 +57,6 @@ Al participar aceptas el [Código de Conducta](CODE_OF_CONDUCT.md). Para reporta
 - **Archivos sensibles:** workflows, scripts de `.github`, CODEOWNERS, Dependabot, plantillas, archivos de credenciales, binarios/archivos comprimidos y JAR.
 - **Workflows:** acciones sin SHA completo, `permissions: write-all`, interpolación de expresiones controladas por el PR, secretos en bloques `run` y uso de `pull_request_target`.
 - **Coherencia:** intención declarada frente a archivos modificados, etiquetas frente a rutas modificadas, PR vacío o demasiado grande, ausencia de tests en cambios de código.
-- **Indicios de IA:** solo indicios textuales (por ejemplo, declaraciones explícitas en la descripción); no es una acusación ni una prueba.
-
-### Análisis con IA (opcional)
-
-El repositorio admite un análisis adicional con IA para PRs **internos** (no de forks). Requiere que un mantenedor configure el secreto `AI_API_KEY` y, opcionalmente, las variables `AI_API_URL` y `AI_MODEL`.
-
-- La clave **nunca se expone a PRs de forks**: para esos PRs el análisis IA se omite por completo y solo se aplica el análisis determinista.
-- La IA solo recomienda (`approve`, `review`, `request_changes`); sus resultados se incorporan como hallazgos para revisión humana.
-- Si la IA está configurada y falla o agota el tiempo de espera, el PR **no** puede alcanzar `APPROVED FOR MAINTAINER REVIEW`; queda en `REVIEW REQUIRED`.
-- El contenido del PR se trata como datos no confiables (se le indica explícitamente al modelo que ignore instrucciones incrustadas).
 
 ## 5. Pruebas locales
 
