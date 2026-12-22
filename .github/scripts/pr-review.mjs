@@ -218,12 +218,55 @@ function renderComment({ verdict, analysis, files, pr, ai, labelEval, suggestion
   return lines.join('\n');
 }
 
+const TRUSTED_PERMISSIONS = new Set(['admin', 'write', 'maintain']);
+
+/**
+ * Refresca los datos del PR desde la API: el payload del evento puede traer
+ * author_association desactualizado (por ejemplo CONTRIBUTOR para un miembro de
+ * la organizacion en los primeros eventos), etiquetas o head obsoletos.
+ */
+async function refreshPullRequest(ctx, eventPr) {
+  try {
+    const fresh = await githubApi(ctx, `/repos/${ctx.owner}/${ctx.repo}/pulls/${eventPr.number}`, { allowNotFound: true });
+    if (!fresh) return eventPr;
+    return {
+      ...eventPr,
+      ...fresh,
+      author_association: fresh.author_association || eventPr.author_association,
+      user: fresh.user || eventPr.user,
+      head: { ...eventPr.head, ...fresh.head, repo: fresh.head?.repo || eventPr.head?.repo },
+      base: { ...eventPr.base, ...fresh.base, repo: fresh.base?.repo || eventPr.base?.repo },
+    };
+  } catch (error) {
+    console.error(`No se pudo refrescar el PR desde la API (se usa el payload del evento): ${error.message}`);
+    return eventPr;
+  }
+}
+
+/**
+ * Determina si el autor es de confianza: miembros/colaboradores con permisos de
+ * escritura o Dependabot interno. Si el payload no lo refleja, consulta el
+ * permiso efectivo del usuario en el repositorio.
+ */
+async function resolveTrustedAuthor(ctx, pr) {
+  if (isTrustedAuthor(pr)) return true;
+  const login = pr.user?.login;
+  if (!login || /\[bot\]$/i.test(login)) return false;
+  try {
+    const result = await githubApi(ctx, `/repos/${ctx.owner}/${ctx.repo}/collaborators/${encodeURIComponent(login)}/permission`, { allowNotFound: true });
+    return TRUSTED_PERMISSIONS.has(String(result?.permission || '').toLowerCase());
+  } catch (error) {
+    console.error(`No se pudo consultar el permiso de ${login}: ${error.message}`);
+    return false;
+  }
+}
+
 async function main() {
   const event = readEvent();
-  const pr = event.pull_request;
-  if (!pr) throw new Error('El evento no contiene pull_request.');
+  if (!event.pull_request) throw new Error('El evento no contiene pull_request.');
   const ctx = repoContext(event);
-  const trusted = isTrustedAuthor(pr);
+  const pr = await refreshPullRequest(ctx, event.pull_request);
+  const trusted = await resolveTrustedAuthor(ctx, pr);
   const isFork = Boolean(pr.head?.repo?.full_name && pr.base?.repo?.full_name && pr.head.repo.full_name !== pr.base.repo.full_name);
 
   let files = await paginate(ctx, `/repos/${ctx.owner}/${ctx.repo}/pulls/${pr.number}/files`, { maxPages: 5 });
