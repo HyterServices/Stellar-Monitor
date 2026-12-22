@@ -244,20 +244,20 @@ async function refreshPullRequest(ctx, eventPr) {
 }
 
 /**
- * Determina si el autor es de confianza: miembros/colaboradores con permisos de
- * escritura o Dependabot interno. Si el payload no lo refleja, consulta el
- * permiso efectivo del usuario en el repositorio.
+ * Si el payload no refleja la confianza del autor, consulta su permiso
+ * efectivo en el repositorio. Devuelve el rol (ADMIN/WRITE/MAINTAIN) o null.
  */
-async function resolveTrustedAuthor(ctx, pr) {
-  if (isTrustedAuthor(pr)) return true;
+async function resolveCollaboratorRole(ctx, pr) {
   const login = pr.user?.login;
-  if (!login || /\[bot\]$/i.test(login)) return false;
+  if (!login || /\[bot\]$/i.test(login)) return null;
   try {
     const result = await githubApi(ctx, `/repos/${ctx.owner}/${ctx.repo}/collaborators/${encodeURIComponent(login)}/permission`, { allowNotFound: true });
-    return TRUSTED_PERMISSIONS.has(String(result?.permission || '').toLowerCase());
+    const permission = String(result?.permission || '').toLowerCase();
+    if (!TRUSTED_PERMISSIONS.has(permission)) return null;
+    return String(result?.role_name || permission).toUpperCase();
   } catch (error) {
     console.error(`No se pudo consultar el permiso de ${login}: ${error.message}`);
-    return false;
+    return null;
   }
 }
 
@@ -266,7 +266,14 @@ async function main() {
   if (!event.pull_request) throw new Error('El evento no contiene pull_request.');
   const ctx = repoContext(event);
   const pr = await refreshPullRequest(ctx, event.pull_request);
-  const trusted = await resolveTrustedAuthor(ctx, pr);
+  // El GITHUB_TOKEN del workflow puede reportar author_association=CONTRIBUTOR
+  // para un mantenedor de la organizacion; el permiso efectivo manda.
+  const trustedByAssociation = isTrustedAuthor(pr);
+  const collaboratorRole = trustedByAssociation ? null : await resolveCollaboratorRole(ctx, pr);
+  const trusted = trustedByAssociation || Boolean(collaboratorRole);
+  if (!trustedByAssociation && collaboratorRole) {
+    pr.author_association = collaboratorRole;
+  }
   const isFork = Boolean(pr.head?.repo?.full_name && pr.base?.repo?.full_name && pr.head.repo.full_name !== pr.base.repo.full_name);
 
   let files = await paginate(ctx, `/repos/${ctx.owner}/${ctx.repo}/pulls/${pr.number}/files`, { maxPages: 5 });
