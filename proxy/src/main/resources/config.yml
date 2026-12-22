@@ -1,0 +1,11 @@
+name: "US-Proxy"
+region: "UNITED_STATES"
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 15
+maintenance:
+  motd: "&c&lMaintenance in progress"
+  kick-message: "&cThe server is currently in maintenance mode.\n&fFor more info join our Discord."
+  bypass-permission: "stellar.maintenance.bypass"

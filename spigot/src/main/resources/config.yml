@@ -1,0 +1,14 @@
+name: "Hub-02"
+group: "HUB"
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 15
+maintenance:
+  bypass-permission: "stellar.maintenance.bypass"
+  kick-message: "&cThis server is restarting for maintenance."
+  time-reboot: 4
+  announces-reboot: [3, 2, 1]
+  announcement-message: "&c{server} is rebooting in {minutes} minute(s)."
+  actions: "kick-all"
