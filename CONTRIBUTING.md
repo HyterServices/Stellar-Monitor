@@ -49,7 +49,7 @@ Al participar aceptas el [Código de Conducta](CODE_OF_CONDUCT.md). Para reporta
    - `BLOCKED`: secretos, archivos sensibles/binarios, workflow manipulados o problemas equivalentes. Requiere atención inmediata.
    - `REVIEW REQUIRED`: hay puntos que un humano debe evaluar (patrones riesgosos, incoherencias, PR grande, etc.).
 5. **Revisión humana:** un mantenedor revisa el código, puede solicitar cambios (`Request changes`) o aprobar (`Approve`). Los mantenedores aplican `needs-review`, `needs-changes`, `blocked` o `approved` según corresponda. La aprobación automática no existe.
-6. **Integración:** cuando el PR está aprobado por un mantenedor, las validaciones pasan y las etiquetas son correctas, un mantenedor lo fusiona con **squash**. La rama se elimina automáticamente. La integración se notifica en Discord.
+6. **Integración:** cuando el PR está aprobado por un mantenedor, las validaciones pasan y las etiquetas son correctas, un mantenedor lo fusiona con **squash**. La rama se elimina automáticamente. La integración se notifica en Discord: el canal de cambios recibe el aviso del PR integrado y, cuando el push a `main` supera el CI, el canal de operación recibe un **changelog verificado** (qué cambió y qué probar para confirmarlo).
 
 ### Qué revisa el Review Bot
 

@@ -1,0 +1,47 @@
+name: Notify · Discord Changelog
+
+# Cuando un push a main supera "CI · Build & Tests", publica en el canal de
+# operacion un changelog verificado: que cambio y que probar. No ejecuta codigo
+# del PR: resuelve el PR integrado por la API desde la rama por defecto.
+
+on:
+  workflow_run:
+    workflows:
+      - "CI · Build & Tests"
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: discord-changelog-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  changelog:
+    name: Changelog verificado a Discord
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout de scripts confiables (rama por defecto)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+
+      - name: Enviar changelog al canal de operacion
+        env:
+          # Canal de operacion (logs); el script usa el canal de cambios como respaldo.
+          DISCORD_WEBHOOK_LOGS_URL: ${{ secrets.DISCORD_WEBHOOK_LOGS_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/notify-changelog.mjs
