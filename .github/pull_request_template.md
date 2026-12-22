@@ -41,7 +41,6 @@ Gracias por contribuir a HyterServices/Stellar-Monitor.
 - [ ] No incluyo secretos, credenciales, tokens, contraseñas, URLs de webhooks ni datos personales.
 - [ ] No añado binarios (`.jar`, `.zip`, almacenes de claves) ni modifico archivos de automatización (`.github/workflows`, `.github/scripts`, `CODEOWNERS`, Dependabot, plantillas).
 - [ ] Actualicé la documentación y la sección `[Unreleased]` de `CHANGELOG.md` si corresponde.
-- [ ] Si usé asistencia de IA, lo declaro aquí y verifiqué el código, las pruebas y la documentación: <!-- borra esta línea si no aplica -->
 
 ## Notas para mantenedores
 

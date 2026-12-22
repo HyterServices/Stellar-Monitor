@@ -43,15 +43,11 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Analizar PR (determinista + IA opcional)
+      - name: Analizar PR (reglas deterministas)
         id: review
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # La clave de IA solo se inyecta si el PR NO proviene de un fork.
-          AI_API_KEY: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.AI_API_KEY || '' }}
-          AI_API_URL: ${{ vars.AI_API_URL }}
-          AI_MODEL: ${{ vars.AI_MODEL }}
           REVIEW_RESULT_PATH: review-result.json
         run: node .github/scripts/pr-review.mjs
 

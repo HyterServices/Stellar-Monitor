@@ -29,7 +29,7 @@ import {
   computeVerdict,
   isTrustedAuthor,
 } from './pr-analysis.mjs';
-import { normalizeWebhookUrl, validateWebhookUrl, buildEmbed, sendDiscord, COLORS } from './lib/discord.mjs';
+import { normalizeWebhookUrl, validateWebhookUrl, buildEmbed, sendDiscord, resolveWebhookUrl, WEBHOOK_CHANGES_ENV, WEBHOOK_LOGS_ENV, COLORS } from './lib/discord.mjs';
 import { extractChangelogSection } from './create-release.mjs';
 import { parseMavenDeps } from './security-scan.mjs';
 import { buildProtectionPayload, REQUIRED_CHECKS } from './apply-branch-protection.mjs';
@@ -321,11 +321,11 @@ await test('analyzePr: intencion "solo documentacion" con cambios de codigo requ
   assert.equal(computeVerdict(analysis), 'REVIEW REQUIRED');
 });
 
-await test('analyzePr: indicio de IA y etiquetas incoherentes generan revision', () => {
-  const pr = makePr({ body: 'As an AI language model, actualizo la documentacion del proyecto para que sea mas clara y completa.' });
+await test('analyzePr: etiquetas incoherentes con las rutas modificadas generan revision', () => {
+  const pr = makePr({ labels: [{ name: 'fix' }], body: 'Se corrige la documentacion de configuracion y comandos para aclarar el uso de Redis.' });
   const analysis = analyzePr({ pr, files: docsOnlyFiles, trusted: false });
-  assert.equal(analysis.possibleAI, true);
-  assert.ok(analysis.review.some((r) => r.id === 'possible-ai-generated'));
+  assert.ok(analysis.review.some((r) => r.id === 'label-coherence'));
+  assert.equal(computeVerdict(analysis), 'REVIEW REQUIRED');
 });
 
 await test('isTrustedAuthor: miembros/colaboradores y Dependabot interno son confiables; forks no', () => {
@@ -345,6 +345,25 @@ await test('normalizeWebhookUrl quita /github y validateWebhookUrl valida el for
   assert.equal(validateWebhookUrl(fakeDiscordHook), true);
   assert.equal(validateWebhookUrl('https://example.com/api/webhooks/1/x'), false);
   assert.equal(validateWebhookUrl('http://discord.com/api/webhooks/1/x'), false);
+});
+
+await test('resolveWebhookUrl prioriza el canal pedido y cae al siguiente configurado', () => {
+  const prevChanges = process.env[WEBHOOK_CHANGES_ENV];
+  const prevLogs = process.env[WEBHOOK_LOGS_ENV];
+  const logsHook = fakeDiscordHook.replace('123456789012345678', '987654321098765432');
+  try {
+    delete process.env[WEBHOOK_CHANGES_ENV];
+    delete process.env[WEBHOOK_LOGS_ENV];
+    assert.equal(resolveWebhookUrl(WEBHOOK_LOGS_ENV, WEBHOOK_CHANGES_ENV), '');
+    process.env[WEBHOOK_CHANGES_ENV] = fakeDiscordHook;
+    assert.equal(resolveWebhookUrl(WEBHOOK_LOGS_ENV, WEBHOOK_CHANGES_ENV), fakeDiscordHook);
+    process.env[WEBHOOK_LOGS_ENV] = `${logsHook}/github`;
+    assert.equal(resolveWebhookUrl(WEBHOOK_LOGS_ENV, WEBHOOK_CHANGES_ENV), logsHook);
+    assert.equal(resolveWebhookUrl(WEBHOOK_CHANGES_ENV, WEBHOOK_LOGS_ENV), fakeDiscordHook);
+  } finally {
+    if (prevChanges === undefined) delete process.env[WEBHOOK_CHANGES_ENV]; else process.env[WEBHOOK_CHANGES_ENV] = prevChanges;
+    if (prevLogs === undefined) delete process.env[WEBHOOK_LOGS_ENV]; else process.env[WEBHOOK_LOGS_ENV] = prevLogs;
+  }
 });
 
 await test('buildEmbed tiene identidad HyterServices, limites y campos vacios filtrados', () => {
@@ -393,7 +412,7 @@ await test('notify-review genera embeds para los cuatro veredictos', () => {
     runUrl: 'https://github.com/HyterServices/Stellar-Monitor/actions/runs/1',
     pr: { number: 5, title: 'Docs', url: 'https://github.com/HyterServices/Stellar-Monitor/pull/5', author: 'externo', authorAssociation: 'NONE', isFork: true, labels: ['documentation'], additions: 2, deletions: 1, changedFiles: 1 },
     counts: { blocking: 0, needsChanges: 0, review: 0, warnings: 0, securityFindings: 0 },
-    blocking: [], needsChanges: [], review: [], warnings: [], ai: { status: 'skipped_fork' },
+    blocking: [], needsChanges: [], review: [], warnings: [],
   };
   assert.match(buildReviewEmbed(base).title, /Listo para revision humana/);
   assert.match(buildReviewEmbed({ ...base, verdict: 'NEEDS CHANGES', needsChanges: [{ message: 'falta descripcion' }] }).title, /Cambios necesarios/);

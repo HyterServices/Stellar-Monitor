@@ -1,8 +1,26 @@
 /**
- * Cliente minimo para el webhook de Discord. La URL del webhook se toma
- * exclusivamente de process.env.DISCORD_WEBHOOK_URL (GitHub Secrets) y
- * nunca se imprime ni se escribe en archivos.
+ * Cliente minimo para los webhooks de Discord. Las URLs se toman
+ * exclusivamente de GitHub Secrets (DISCORD_WEBHOOK_URL para cambios y
+ * DISCORD_WEBHOOK_LOGS_URL para operacion) y nunca se imprimen ni se
+ * escriben en archivos.
  */
+
+/** Secreto del canal de cambios (PRs, merges, releases, revision). */
+export const WEBHOOK_CHANGES_ENV = 'DISCORD_WEBHOOK_URL';
+/** Secreto del canal de operacion (CI, compilacion, seguridad, Main Guard). */
+export const WEBHOOK_LOGS_ENV = 'DISCORD_WEBHOOK_LOGS_URL';
+
+/**
+ * Devuelve la primera URL de webhook configurada entre los nombres dados
+ * (en orden de preferencia). Nunca lanza ni imprime la URL.
+ */
+export function resolveWebhookUrl(...names) {
+  for (const name of names) {
+    const value = normalizeWebhookUrl(process.env[name]);
+    if (value) return value;
+  }
+  return '';
+}
 
 export const HYTER_ORG_URL = 'https://github.com/HyterServices';
 export const HYTER_ICON_URL = 'https://avatars.githubusercontent.com/u/372432137?v=4';
@@ -64,13 +82,13 @@ function sleep(ms) {
  * Envia un embed al webhook. Lanza error si el secreto no existe o la URL no es valida.
  * No incluye la URL en los mensajes de error.
  */
-export async function sendDiscord({ embed, embeds, content, webhookUrl = process.env.DISCORD_WEBHOOK_URL, username = 'Stellar Monitor · HyterServices' }) {
+export async function sendDiscord({ embed, embeds, content, webhookUrl = process.env[WEBHOOK_CHANGES_ENV], username = 'Stellar Monitor · HyterServices' }) {
   const url = normalizeWebhookUrl(webhookUrl);
   if (!url) {
-    throw new Error('DISCORD_WEBHOOK_URL no esta configurado en los Secrets del repositorio.');
+    throw new Error(`No hay webhook de Discord configurado (${WEBHOOK_CHANGES_ENV} o ${WEBHOOK_LOGS_ENV} en los Secrets del repositorio).`);
   }
   if (!validateWebhookUrl(url)) {
-    throw new Error('DISCORD_WEBHOOK_URL no tiene el formato de un webhook de Discord valido.');
+    throw new Error('El webhook de Discord configurado no tiene un formato valido.');
   }
   const payload = {
     username,
@@ -110,7 +128,7 @@ export async function sendDiscord({ embed, embeds, content, webhookUrl = process
       clearTimeout(timer);
       if (error.name === 'AbortError') {
         lastError = new Error('Tiempo de espera agotado al enviar la notificacion a Discord.');
-      } else if (error.message && (error.message.startsWith('Discord webhook') || error.message.startsWith('DISCORD_WEBHOOK_URL'))) {
+      } else if (error.message && (error.message.startsWith('Discord webhook') || error.message.startsWith('No hay webhook') || error.message.startsWith('El webhook de Discord'))) {
         lastError = error;
       } else {
         lastError = new Error(`Error de red al enviar la notificacion a Discord: ${error.message}`);
