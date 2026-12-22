@@ -7,7 +7,7 @@
  * los secretos en los registros; el script no imprime el token).
  */
 import { readEvent, repoContext, githubApi } from './lib/github.mjs';
-import { buildEmbed, sendDiscord, COLORS, shortSha } from './lib/discord.mjs';
+import { buildEmbed, sendDiscord, resolveWebhookUrl, WEBHOOK_LOGS_ENV, WEBHOOK_CHANGES_ENV, COLORS, shortSha } from './lib/discord.mjs';
 
 const WATCHED = new Set(['CI · Build & Tests', 'Security · Audit']);
 const ANSI_PATTERN = /\u001b\[[0-9;]*[A-Za-z]/g;
@@ -162,7 +162,10 @@ async function main() {
     console.log('Evento de workflow_run ignorado (workflow no vigilado o notificacion no requerida).');
     return;
   }
-  const res = await sendDiscord({ embed });
+  // Las validaciones y errores de CI/seguridad van al canal de operacion (logs);
+  // si ese canal no esta configurado, se usa el canal de cambios como respaldo.
+  const webhookUrl = resolveWebhookUrl(WEBHOOK_LOGS_ENV, WEBHOOK_CHANGES_ENV);
+  const res = await sendDiscord({ embed, webhookUrl });
   console.log(`Notificacion de CI enviada (HTTP ${res.status}).`);
 }
 

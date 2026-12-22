@@ -29,6 +29,8 @@ jobs:
 
       - name: Verificar que el push provenga de un PR integrado
         env:
+          # Las alertas de seguridad van al canal de operacion (logs/errores).
+          DISCORD_WEBHOOK_LOGS_URL: ${{ secrets.DISCORD_WEBHOOK_LOGS_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node .github/scripts/main-guard.mjs

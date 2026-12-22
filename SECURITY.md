@@ -53,11 +53,11 @@ Quedan fuera de alcance:
 
 - **CI y pruebas:** cada PR y push a `main` ejecutan `mvn -B -ntp clean verify` y verifican los artefactos.
 - **Auditoría de seguridad (`Security · Audit`):** escaneo de secretos en el árbol de texto y consulta de vulnerabilidades conocidas contra [OSV](https://osv.dev) para las dependencias Maven de ámbito `compile`/`runtime`; se ejecuta en PRs, push a `main`, semanalmente y bajo demanda.
-- **Review Bot:** análisis determinista de secretos, archivos sensibles, cambios en workflows, coherencia de etiquetas e intención; bloquea secretos, binarios y modificaciones externas a archivos de automatización. La IA opcional solo se aplica a PRs internos; nunca a forks.
+- **Review Bot:** análisis determinista de secretos, archivos sensibles, cambios en workflows, coherencia de etiquetas e intención; bloquea secretos, binarios y modificaciones externas a archivos de automatización. Solo aplica reglas propias del repositorio; no consulta servicios externos.
 - **Workflows endurecidos:** permisos mínimos por job, acciones de GitHub fijadas a SHA completo (política de Actions restringida a acciones propias de GitHub), sin checkout de código no confiable en `pull_request_target`, y secretos solo vía `env`/Secrets.
 - **Protección de la rama `main`:** los PRs deben pasar Label Gate, Review Bot, CI y Security Audit antes de que un mantenedor los fusione (squash). En el plan Free privado, GitHub no permite activar branch protection/rulesets; el workflow `Security · Main Guard` alerta a Discord y falla ante pushes directos a `main` sin PR integrado.
 - **Alertas de vulnerabilidades y Dependabot alerts:** habilitadas en el repositorio, junto con actualizaciones automáticas de seguridad y `dependabot.yml` para Maven y GitHub Actions.
-- **Secreto de webhook:** `DISCORD_WEBHOOK_URL` se almacena únicamente como GitHub Secret; nunca se imprime ni se escribe en logs o artefactos.
+- **Secretos de webhook:** `DISCORD_WEBHOOK_URL` (canal de cambios: PRs, revisiones, releases) y `DISCORD_WEBHOOK_LOGS_URL` (canal de operación: CI, compilación, seguridad y Main Guard) se almacenan únicamente como GitHub Secrets; nunca se imprime su valor ni se escribe en logs o artefactos.
 
 ## Limitaciones conocidas del plan
 

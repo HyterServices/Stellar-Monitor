@@ -129,9 +129,9 @@ Las contribuciones externas se realizan mediante **Fork + Pull Request** hacia `
 El repositorio automatiza el triage con:
 
 - **Label Gate:** exige al menos una etiqueta de clasificación válida, detecta combinaciones contradictorias y valida que `approved` cuente con una revisión humana aprobada.
-- **Review Bot:** análisis determinista de seguridad y coherencia (secretos, archivos sensibles, workflows, intención frente a diff, etiquetas) y análisis opcional con IA solo para PRs internos. La IA y el bot **solo recomiendan**; nunca aprueban merges.
+- **Review Bot:** análisis determinista de seguridad y coherencia (secretos, archivos sensibles, workflows, intención frente a diff, etiquetas) con reglas propias del repositorio. El bot **solo recomienda**; nunca aprueba merges ni sustituye la revisión humana.
 - **CI:** compilación y pruebas Maven en cada PR y push a `main`; auditoría de seguridad (OSV + escaneo de secretos).
-- **Notificaciones Discord:** apertura/actualización de PR, revisiones, resultados de validaciones, releases y alertas.
+- **Notificaciones Discord:** dos canales separados. El de **cambios** (apertura/actualización de PR, revisiones, resultados del Review Bot, releases y PR integrado) y el de **operación** (resultados de CI y auditoría, errores de compilación y alertas de seguridad).
 
 Consulta el vocabulario completo de etiquetas en [`.github/LABELS.md`](.github/LABELS.md).
 
