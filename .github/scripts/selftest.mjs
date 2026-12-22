@@ -35,7 +35,7 @@ import { parseMavenDeps } from './security-scan.mjs';
 import { buildProtectionPayload, REQUIRED_CHECKS } from './apply-branch-protection.mjs';
 import { buildPrEmbed } from './notify-pr.mjs';
 import { buildReviewEmbed } from './notify-review.mjs';
-import { buildCiEmbed } from './notify-ci.mjs';
+import { buildCiEmbed, isCompilationFailureLog, extractCompileErrorSnippet, stripAnsi } from './notify-ci.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -416,6 +416,49 @@ await test('notify-ci genera embeds de exito/fallo/seguridad e ignora eventos no
   assert.match(sec.title, /Alerta de seguridad/);
   assert.equal(await buildCiEmbed(ctx, { workflow_run: run({ name: 'Security · Audit', event: 'schedule', conclusion: 'success' }) }), null);
   assert.equal(await buildCiEmbed(ctx, { workflow_run: run({ name: 'Otro workflow' }) }), null);
+});
+
+await test('notify-ci detecta errores de compilacion, extrae extracto sin ANSI y los distingue de tests fallidos', async () => {
+  const compileLog = [
+    '2026-12-22T19:00:00.0000000Z [INFO] BUILD FAILURE',
+    '2026-12-22T19:00:00.0000001Z [ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile (default-compile) on project stellar-api: Compilation failure',
+    '2026-12-22T19:00:00.0000002Z [ERROR] /home/runner/work/x/api/src/main/java/X.java:[12,5] cannot find symbol',
+    '2026-12-22T19:00:00.0000003Z   symbol:   class Missing',
+    '2026-12-22T19:00:00.0000004Z   location: class X',
+    '2026-12-22T19:00:00.0000005Z [ERROR] -> [Help 1]',
+  ].join('\n');
+  assert.equal(isCompilationFailureLog(compileLog), true);
+  const snippet = extractCompileErrorSnippet(`\u001b[31m${compileLog}\u001b[0m`);
+  assert.match(snippet, /Compilation failure/);
+  assert.match(snippet, /X\.java:\[12,5\] cannot find symbol/);
+  assert.match(snippet, /symbol:\s+class Missing/);
+  assert.ok(!snippet.includes('\u001b'));
+  assert.equal(stripAnsi('\u001b[31mrojo\u001b[0m'), 'rojo');
+
+  const testLog = [
+    '2026-12-22T19:00:00.0000000Z [ERROR] Tests run: 5, Failures: 1, Errors: 0, Skipped: 0',
+    '2026-12-22T19:00:00.0000001Z [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.2.5:test (default-test) on project stellar-api',
+  ].join('\n');
+  assert.equal(isCompilationFailureLog(testLog), false);
+  assert.equal(extractCompileErrorSnippet(testLog), '');
+
+  const ctx = { owner: 'HyterServices', repo: 'Stellar-Monitor', serverUrl: 'https://github.com' };
+  const run = (over = {}) => ({
+    name: 'CI · Build & Tests', event: 'pull_request', conclusion: 'failure', head_branch: 'feat', head_sha: 'abcdef1234567890',
+    html_url: 'https://github.com/HyterServices/Stellar-Monitor/actions/runs/1', pull_requests: [{ number: 7 }], actor: { login: 'externo' },
+    ...over,
+  });
+  const embed = await buildCiEmbed(
+    ctx,
+    { workflow_run: run() },
+    { inspectLogs: false, compileFailure: { compileError: true, job: 'Build & Tests (JDK 17)', snippet } }
+  );
+  assert.match(embed.title, /Error de compilacion/);
+  assert.ok(embed.fields.some((f) => /Error de compilacion/.test(f.name) && f.value.includes('cannot find symbol')));
+
+  const generic = await buildCiEmbed(ctx, { workflow_run: run() }, { inspectLogs: false });
+  assert.match(generic.title, /Validaciones fallidas/);
+  assert.ok(!generic.fields.some((f) => /Error de compilacion/.test(f.name)));
 });
 
 await test('extractChangelogSection extrae la seccion 1.0.0 real de CHANGELOG.md', () => {
