@@ -36,6 +36,7 @@ import { buildProtectionPayload, REQUIRED_CHECKS } from './apply-branch-protecti
 import { buildPrEmbed } from './notify-pr.mjs';
 import { buildReviewEmbed } from './notify-review.mjs';
 import { buildCiEmbed, isCompilationFailureLog, extractCompileErrorSnippet, stripAnsi } from './notify-ci.mjs';
+import { cleanMarkdown, extractSection, changelogCategory, detectModules, buildTestGuidance, buildChangelogEmbed } from './notify-changelog.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -478,6 +479,83 @@ await test('notify-ci detecta errores de compilacion, extrae extracto sin ANSI y
   const generic = await buildCiEmbed(ctx, { workflow_run: run() }, { inspectLogs: false });
   assert.match(generic.title, /Validaciones fallidas/);
   assert.ok(!generic.fields.some((f) => /Error de compilacion/.test(f.name)));
+});
+
+await test('notify-changelog limpia markdown y extrae secciones por titulo (con acentos)', () => {
+  const body = [
+    '## Resumen',
+    '<!-- pista de plantilla -->',
+    'Los spawners de zona ahora esperan al switch y a la luna de sangre.',
+    '',
+    '## Motivación y contexto',
+    'Esto no debe aparecer.',
+    '',
+    '## Cómo se probó',
+    '- [x] Leí CONTRIBUTING.md',
+    'con `Switch: world.x` apagado no aparece nada; al prenderlo, salen bichos.',
+    '',
+    '## Checklist',
+    '- [x] otro',
+  ].join('\n');
+  assert.match(extractSection(body, 'Resumen'), /spawners de zona/);
+  assert.ok(!cleanMarkdown(extractSection(body, 'Resumen')).includes('plantilla'), 'la pista HTML no debe salir en el limpio');
+  assert.match(extractSection(body, 'Cómo se probó'), /Switch: world\.x/);
+  assert.ok(!extractSection(body, 'Como se probo').includes('Motivación'));
+  const clean = cleanMarkdown('## Subtitulo\n- [x] tachado\n- item uno\n> cita\nnormal');
+  assert.ok(!clean.includes('[x]'));
+  assert.match(clean, /• item uno/);
+  assert.match(clean, /normal/);
+});
+
+await test('notify-changelog categoriza por etiquetas y detecta modulos', () => {
+  assert.equal(changelogCategory(['feature']).emoji, '✨');
+  assert.equal(changelogCategory(['fix', 'ci/cd']).word, 'Corregido');
+  assert.equal(changelogCategory(['dependencies']).word, 'Mantenimiento');
+  assert.equal(changelogCategory(['security']).emoji, '🔒');
+  assert.equal(changelogCategory(['tests']).word, 'Pruebas');
+  assert.equal(changelogCategory([]).word, 'Integrado');
+  assert.equal(changelogCategory(['breaking-change']).emoji, '💥');
+  const mods = detectModules([{ filename: 'proxy/src/main/java/X.java' }, { filename: 'spigot/pom.xml' }, { filename: 'README.md' }]);
+  assert.ok(mods.includes('proxy') && mods.includes('spigot') && mods.includes('documentación'));
+  assert.ok(!mods.includes('api'));
+});
+
+await test('notify-changelog arma el embed con que cambio y que probar', () => {
+  const pr = {
+    number: 99,
+    html_url: 'https://github.com/HyterServices/Stellar-Monitor/pull/99',
+    title: 'feat: spawners de zona con switch',
+    body: '## Resumen\nLos spawners de zona esperan al switch y a la luna de sangre.\n\n## Cómo se probó\nBajar al Nether con el switch apagado y prenderlo con el comando.',
+    labels: [{ name: 'feature' }],
+    user: { login: 'DsDifo-beep' },
+    merged_by: { login: 'DsDifo-beep' },
+    merge_commit_sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  };
+  const files = [{ filename: 'api/src/main/java/X.java' }, { filename: 'proxy/src/main/java/Y.java' }];
+  const embed = buildChangelogEmbed({ pr, files, repoName: 'Stellar-Monitor' });
+  assert.equal(embed.title, '✨ Nuevo · Stellar-Monitor');
+  assert.match(embed.description, /spawners de zona esperan/);
+  const probar = embed.fields.find((f) => f.name.includes('Qué probar'));
+  assert.ok(probar, 'debe existir el campo de que probar');
+  assert.match(probar.value, /Bajar al Nether/);
+  assert.match(probar.value, /stellar-api, stellar-proxy/);
+  assert.ok(embed.fields.some((f) => f.name === 'Pull Request' && f.value.includes('#99')));
+});
+
+await test('notify-changelog oculta el contenido si el PR trae un patron de secreto', () => {
+  const pr = {
+    number: 100,
+    html_url: 'https://github.com/HyterServices/Stellar-Monitor/pull/100',
+    title: 'docs: ejemplo',
+    body: `## Resumen\nUsa este token: ${fakeGithubToken}\n\n## Cómo se probó\nnada`,
+    labels: [{ name: 'documentation' }],
+    user: { login: 'DsDifo-beep' },
+    merged_by: { login: 'DsDifo-beep' },
+    merge_commit_sha: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+  };
+  const embed = buildChangelogEmbed({ pr, files: [{ filename: 'README.md' }], repoName: 'Stellar-Monitor' });
+  assert.ok(!JSON.stringify(embed).includes(fakeGithubToken), 'no debe exponer el secreto');
+  assert.match(embed.description, /omitió/i);
 });
 
 await test('extractChangelogSection extrae la seccion 1.0.0 real de CHANGELOG.md', () => {

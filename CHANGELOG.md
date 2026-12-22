@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Añadido
+
+- **Changelog verificado en Discord:** cuando un push a `main` supera `CI · Build & Tests`, el workflow `Notify · Discord Changelog` publica en el canal de operación un resumen del PR integrado (qué cambió, categoría según etiquetas, módulos afectados) junto con una sección "🧪 Qué probar" para confirmar el cambio. El contenido del PR se limpia, se trunca y se descarta si contiene patrones que parecen secretos.
+
 ### Pendiente
 
 - Activación de la protección de rama/rulesets y de code scanning cuando el plan de la organización lo permita (ver `SECURITY.md`).
