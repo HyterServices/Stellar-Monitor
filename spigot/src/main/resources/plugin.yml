@@ -1,0 +1,19 @@
+name: Stellar
+version: 1.0
+author: TryReturn
+main: cc.hyterdev.stellar.Stellar
+commands:
+  hub:
+    aliases: ["lobby"]
+  server:
+  stellarenvironment:
+  maintenance:
+    description: Controls network maintenance and the local server reboot countdown.
+    permission: stellar.servermonitor
+permissions:
+  stellar.servermonitor:
+    description: Allows viewing Server Monitor logs and managing maintenance.
+    default: op
+  stellar.maintenance.bypass:
+    description: Allows joining and remaining online during maintenance.
+    default: false
