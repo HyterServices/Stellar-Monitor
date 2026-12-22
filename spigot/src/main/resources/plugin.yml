@@ -1,6 +1,6 @@
 name: Stellar
-version: 1.0
-author: TryReturn
+version: '${project.version}'
+author: HyterServices
 main: cc.hyterdev.stellar.Stellar
 commands:
   hub:
@@ -17,3 +17,6 @@ permissions:
   stellar.maintenance.bypass:
     description: Allows joining and remaining online during maintenance.
     default: false
+  stellar.command.server:
+    description: Allows using the /server command to move between servers.
+    default: op

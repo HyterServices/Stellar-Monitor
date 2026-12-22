@@ -1,0 +1,61 @@
+# Changelog
+
+Todos los cambios relevantes de **Stellar-Monitor** se registran en este archivo.
+
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [Versionado Semántico](https://semver.org/lang/es/) (`MAJOR.MINOR.PATCH`). Cada release se genera desde `main` y sus notas se extraen de la sección correspondiente de este archivo.
+
+## [Unreleased]
+
+### Pendiente
+
+- Activación de la protección de rama/rulesets y de code scanning cuando el plan de la organización lo permita (ver `SECURITY.md`).
+
+## [1.0.0] - 2026-12-22
+
+Primera release versionada del repositorio. Incluye la suite completa de plugins y el entorno de contribución segura.
+
+### Añadido
+
+- **Plugins Stellar-Monitor 1.0.0** para proxy BungeeCord (`stellar-proxy`), servidores Spigot (`stellar-spigot`) y API compartida (`stellar-api`):
+  - Comunicación entre nodos por Redis Pub/Sub (canal `STELLAR`) con paquetes `454`–`459` y caché de estado con TTL de 10 segundos.
+  - Enrutamiento de jugadores a hubs disponibles (`/hub`, `/lobby`), `/server <nombre>` y diagnóstico `/stellarenvironment`.
+  - Mantenimiento global (`/maintenance on|off`, listas de jugadores y rangos) con MOTD, kick en login y conteo de reinicio local en Spigot con acciones `kick-all` o `stop`.
+  - Server Monitor con avisos de estado y whitelist filtrados por permiso (`stellar.servermonitor`) y jerarquía (`stellar.priority.<n>`, regla `viewer >= target`).
+  - Detección de `/whitelist on|off` y publicación centralizada de avisos desde el proxy.
+- **Pruebas unitarias JUnit 5** (28 pruebas) para prioridades, modelos de servidor/proxy, publicación y troceado de paquetes, serialización, lista de mantenimiento y `ServerMonitor`.
+- **Documentación y gobernanza:** `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `CHANGELOG.md`, plantillas de issues y de Pull Request, `CODEOWNERS`, `LABELS.md` y `dependabot.yml`.
+- **Sistema de etiquetas controlado:** 25 etiquetas (21 de clasificación y 4 de estado) definidas en `.github/labels.json`, con Label Gate que exige al menos una etiqueta de clasificación válida, detecta conflictos y valida `approved` contra revisiones humanas.
+- **Review Bot determinista** en `pull_request_target` sin checkout del código del PR: escaneo de secretos en el diff, archivos sensibles/binarios, cambios de workflows, coherencia entre intención, diff y etiquetas, avisos de tamaño y pruebas, e indicios de IA. Estados: `APPROVED FOR MAINTAINER REVIEW`, `NEEDS CHANGES`, `BLOCKED` y `REVIEW REQUIRED`.
+- **Análisis opcional con IA** para PRs internos (nunca en forks), con la clave en GitHub Secrets, tiempo de espera, validación de respuesta y bloqueo de la aprobación automática si el análisis no se completa.
+- **Auditoría de seguridad propia** (`Security · Audit`): escaneo de secretos en el repositorio y consulta OSV de dependencias Maven de runtime/compile, con informe JSON como artefacto.
+- **Workflows de GitHub Actions endurecidos:** permisos mínimos por job, acciones de GitHub fijadas a SHA completo, sin acciones de terceros, `persist-credentials: false` salvo en release y separación entre `pull_request` (código no confiable, sin secretos) y `pull_request_target` (scripts de la rama base).
+- **Notificaciones de Discord** con embeds de HyterServices para apertura/actualización de PR, revisión solicitada, PR listo para revisión, resultados de validaciones y seguridad, cambios necesarios, PR listo para revisión humana, PR integrado, releases y errores de compilación/auditoría.
+- **Release controlada** (`Release · SemVer`): solo desde `main`, validación de versión frente a `pom.xml` y `CHANGELOG.md`, compilación y pruebas, tag anotado, GitHub Release con los tres JAR adjuntos y notificación a Discord, con prevención de duplicados.
+- **Control compensatorio de push directo a `main`** (`Security · Main Guard`): alerta a Discord y fallo si el push no está asociado a un PR integrado.
+
+### Cambiado
+
+- Versión Maven unificada a `1.0.0` en todos los módulos y `finalName` basado en `artifactId-version`.
+- Dependencias actualizadas: Gson `2.8.6` → `2.8.9`, Guava `20.0` → `33.8.0-jre` (ámbito `provided` en `proxy`), JUnit Jupiter `5.10.2` para pruebas.
+- Plugins Maven fijados en `pluginManagement` (resources 3.3.1, jar 3.4.2, surefire 3.2.5, shade 3.6.0) y perfil `jdk9plus` con `--release 8` para garantizar compatibilidad con Java 8 desde JDK 17.
+- `plugin.yml` de proxy y Spigot con versión filtrada `${project.version}` y autor `HyterServices`; Spigot declara el permiso `stellar.command.server`.
+- Documentación técnica (`DOCUMENTACION.md`) saneada: sin contraseñas de ejemplo reales; se indica el uso de `REDIS_PASSWORD` o configuración local.
+
+### Corregido
+
+- `PidginPubSub`: troceado del payload limitado a `id;json` (`split(";", 2)`) con validación de mensajes malformados.
+- `PidginHandler`: instanciación sin deprecaciones (`getDeclaredConstructor().newInstance()`), corrección de advertencia de compilación y manejo seguro de errores.
+- `StellarHandler.load()`: lectura de claves mediante `SCAN` en lugar de `KEYS`, limpieza previa del estado, parser robusto y protección frente a `NullPointerException` en mensajes de error.
+- `HubCommand`: comprobación de nulos y manejo de errores al buscar o enviar a un hub.
+- `Stellar` (Spigot): `onDisable` seguro frente a fallos y siempre marca el servidor como `OFFLINE` y cierra recursos.
+- `StellarEnvironmentCommand`: requiere el permiso `stellar.servermonitor`.
+- `HubListener` (proxy): uso del logger del plugin en lugar de la consola.
+
+### Seguridad
+
+- Configuración del repositorio: forking de repositorios privados habilitado en la organización, `allow_forking` activo en el repositorio (que sigue siendo privado), alertas de vulnerabilidades y correcciones automáticas de seguridad activadas, Actions restringidas a acciones de GitHub y `sha_pinning_required` activo.
+- Fuga de credenciales eliminada de `DOCUMENTACION.md`.
+- Guava actualizado de `20.0` (4 avisos OSV) a `33.8.0-jre`, sin vulnerabilidades conocidas en OSV en la fecha de la release; Gson actualizado de `2.8.6` a `2.8.9` para eliminar `GHSA-4jrv-ppp4-jm57`.
+
+[Unreleased]: https://github.com/HyterServices/Stellar-Monitor/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/HyterServices/Stellar-Monitor/releases/tag/v1.0.0

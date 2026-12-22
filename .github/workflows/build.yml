@@ -1,0 +1,85 @@
+name: CI · Build & Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build & Tests (JDK 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Compilar y ejecutar pruebas (Maven verify)
+        run: mvn -B -ntp clean verify
+
+      - name: Verificar artefactos generados
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for pattern in "api/target/stellar-api-*.jar" "proxy/target/stellar-proxy-*.jar" "spigot/target/stellar-spigot-*.jar"; do
+            files=($pattern)
+            if [ "${#files[@]}" -eq 0 ]; then
+              echo "::error::No se genero ningun artefacto para $pattern"
+              exit 1
+            fi
+            for f in "${files[@]}"; do
+              if [ ! -s "$f" ]; then
+                echo "::error::Artefacto vacio o ausente: $f"
+                exit 1
+              fi
+              ls -lh "$f"
+            done
+          done
+
+      - name: Publicar artefactos de compilacion
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: stellar-build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            api/target/stellar-api-*.jar
+            proxy/target/stellar-proxy-*.jar
+            spigot/target/stellar-spigot-*.jar
+          if-no-files-found: error
+          retention-days: 14
+
+  scripts-selftest:
+    name: Scripts Self-Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+
+      - name: Ejecutar autopruebas de scripts
+        run: node .github/scripts/selftest.mjs

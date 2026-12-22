@@ -1,7 +1,7 @@
 name: Stellar
-version: 1.0
-author: HyterMC
-main:  cc.hyterdev.stellar.Stellar
+version: '${project.version}'
+author: HyterServices
+main: cc.hyterdev.stellar.Stellar
 permissions:
   stellar.servermonitor:
     description: Allows viewing Server Monitor logs and managing maintenance.

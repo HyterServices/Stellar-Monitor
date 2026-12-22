@@ -332,7 +332,7 @@ region: "UNITED_STATES"
 redis:
   host: 127.0.0.1
   port: 1111
-  password: password
+  password: ""   # usa la variable de entorno REDIS_PASSWORD o tu config local; nunca subas credenciales
   db: 15
 maintenance:
   motd: "&c&lMaintenance in progress"
@@ -348,7 +348,7 @@ group: "HUB"
 redis:
   host: "localhost"
   port: 6379
-  password: ""
+  password: ""   # usa REDIS_PASSWORD o tu config local; nunca subas credenciales
   db: 15
 maintenance:
   bypass-permission: "stellar.maintenance.bypass"

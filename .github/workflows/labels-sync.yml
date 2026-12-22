@@ -1,0 +1,39 @@
+name: Labels · Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      prune:
+        description: 'Eliminar etiquetas del repositorio que no esten en el vocabulario controlado'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sync:
+    name: Sincronizar etiquetas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout de la rama por defecto
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+
+      - name: Aplicar vocabulario de etiquetas
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PRUNE_LABELS: ${{ inputs.prune }}
+        run: node .github/scripts/sync-labels.mjs

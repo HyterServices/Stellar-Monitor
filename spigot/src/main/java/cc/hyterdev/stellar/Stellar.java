@@ -123,14 +123,27 @@ public class Stellar extends JavaPlugin {
             this.maintenanceCountdown.cancel();
         }
 
-        final Server server = new Server(this.serverName, this.group, this);
+        if (this.pidginHandler == null) {
+            return;
+        }
 
-        server.setStatus(ServerStatus.OFFLINE);
-        server.setOnlinePlayers(0);
-        server.cache(Stellar.getInstance().getPidginHandler().getPool());
-
-        this.pidginHandler.sendPacket(new ServerUpdatePacket(server.toJsonObject()));
-        this.pidginHandler.getPool().close();
+        try {
+            if (this.serverName != null && this.group != null) {
+                final Server server = new Server(this.serverName, this.group, this);
+                server.setStatus(ServerStatus.OFFLINE);
+                server.setOnlinePlayers(0);
+                server.cache(this.pidginHandler.getPool());
+                this.pidginHandler.sendPacket(new ServerUpdatePacket(server.toJsonObject()));
+            }
+        } catch (RuntimeException e) {
+            this.getLogger().warning("Could not publish the offline state on shutdown: " + e.getMessage());
+        } finally {
+            try {
+                this.pidginHandler.getPool().close();
+            } catch (RuntimeException e) {
+                this.getLogger().warning("Could not close the Redis pool: " + e.getMessage());
+            }
+        }
     }
 
 }

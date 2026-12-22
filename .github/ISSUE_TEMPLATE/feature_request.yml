@@ -1,0 +1,48 @@
+name: Solicitud de funcionalidad
+description: Propón una nueva funcionalidad o una mejora para Stellar-Monitor.
+title: "[Feature]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por proponer una mejora. Explica el problema o la necesidad antes de proponer la solución.
+        No incluyas secretos, credenciales ni datos personales. Para vulnerabilidades usa `SECURITY.md`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema o necesidad
+      description: ¿Qué limitación o necesidad existe actualmente?
+      placeholder: Describe la situación actual y por qué es insuficiente.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solución propuesta
+      description: ¿Qué comportamiento o funcionalidad propones?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+      description: ¿Qué otras opciones evaluaste y por qué no las eliges?
+    validations:
+      required: false
+  - type: textarea
+    id: scope
+    attributes:
+      label: Módulos y compatibilidad
+      description: Indica los módulos implicados (api, proxy, spigot, tooling) y si el cambio podría ser incompatible con versiones anteriores.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Comprobaciones
+      options:
+        - label: He revisado que esta propuesta no contiene secretos, credenciales ni datos personales.
+          required: true
+        - label: He buscado entre los issues existentes y no encontré una propuesta duplicada.
+          required: true

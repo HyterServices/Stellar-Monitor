@@ -1,0 +1,7 @@
+# Propiedad de código para HyterServices/Stellar-Monitor
+# Los mantenedores con permisos de escritura deben revisar y aprobar los cambios
+# en main. Los colaboradores externos no pueden modificar estos archivos ni las
+# rutas de automatizacion (ver CONTRIBUTING.md).
+* @DsDifo-beep
+/.github/ @DsDifo-beep
+/pom.xml @DsDifo-beep
