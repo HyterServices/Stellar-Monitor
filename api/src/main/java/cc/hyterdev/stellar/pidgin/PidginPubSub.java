@@ -12,6 +12,22 @@ public class PidginPubSub extends JedisPubSub {
 
     @Getter private PidginHandler handler;
 
+    /**
+     * Separa el payload "id;json" en como maximo dos partes. El JSON puede contener
+     * puntos y coma, por lo que no se deben dividir. Devuelve null si el payload
+     * esta vacio o no tiene separador.
+     */
+    static String[] splitPayload(String message) {
+        if (message == null || message.isEmpty()) {
+            return null;
+        }
+        final String[] args = message.split(";", 2);
+        if (args.length < 2 || args[0].trim().isEmpty() || args[1].trim().isEmpty()) {
+            return null;
+        }
+        return args;
+    }
+
     @Override
     public void onMessage(String channel,String message) {
 
@@ -21,8 +37,13 @@ public class PidginPubSub extends JedisPubSub {
 
         try {
 
-            final String[] args = message.split(";");
-            final Integer id = Integer.valueOf(args[0]);
+            final String[] args = splitPayload(message);
+
+            if (args == null) {
+                return;
+            }
+
+            final Integer id = Integer.valueOf(args[0].trim());
             final Packet packet = this.handler.buildPacket(id);
 
             if (packet == null) {

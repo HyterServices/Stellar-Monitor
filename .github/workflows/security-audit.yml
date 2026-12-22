@@ -1,0 +1,71 @@
+name: Security · Audit
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  audit:
+    name: Security Audit (OSV + Secret Scan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Los scripts de analisis siempre salen de la rama base (confiable), nunca del PR.
+      - name: Checkout de scripts confiables (rama base)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: trusted
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+
+      - name: Checkout del contenido a analizar
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: workspace
+          persist-credentials: false
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+
+      - name: Resolver dependencias Maven de runtime/compile
+        working-directory: workspace
+        run: mvn -B -ntp -pl api dependency:list -DincludeScope=runtime -DoutputFile="$RUNNER_TEMP/maven-deps.txt" -DappendOutput=false
+
+      - name: Auditar secretos y dependencias (OSV)
+        env:
+          MAVEN_DEPS_FILE: ${{ runner.temp }}/maven-deps.txt
+          SECURITY_REPORT_PATH: security-report.json
+          SECURITY_SCAN_FORCE_MAIN: '1'
+        run: node trusted/.github/scripts/security-scan.mjs workspace
+
+      - name: Guardar informe de seguridad
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: security-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: security-report.json
+          if-no-files-found: ignore
+          retention-days: 14

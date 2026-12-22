@@ -27,6 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+import redis.clients.jedis.ScanParams;
+import redis.clients.jedis.ScanResult;
 
 /**
  * @author HyterDevelopment (HyterMC)
@@ -62,10 +64,19 @@ public class StellarHandler {
 
     public void load() {
 
+        final Logger logger = Logger.getLogger("Stellar");
+
         try (Jedis jedis = this.pool.getResource()) {
 
-            if (jedis.get("stellar:maintenanceMode") != null) {
-                this.maintenanceMode = Boolean.parseBoolean(jedis.get("stellar:maintenanceMode"));
+            this.maintenanceList.clear();
+            this.maintenanceRanks.clear();
+            this.knownPlayers.clear();
+            this.proxies.clear();
+            this.servers.clear();
+
+            final String maintenanceModeRaw = jedis.get("stellar:maintenanceMode");
+            if (maintenanceModeRaw != null) {
+                this.maintenanceMode = Boolean.parseBoolean(maintenanceModeRaw);
             }
 
             final String maintenanceListRaw = jedis.get("stellar:maintenanceList");
@@ -93,96 +104,118 @@ public class StellarHandler {
                 try {
                     this.knownPlayers.put(knownPlayer.getKey(), UUID.fromString(knownPlayer.getValue()));
                 } catch (IllegalArgumentException e) {
-                    Logger.getLogger("Stellar").warning("Ignoring invalid stored UUID for player " + knownPlayer.getKey());
+                    logger.warning("Ignoring invalid stored UUID for player " + knownPlayer.getKey());
                 }
             }
 
-            for (String path : jedis.keys("stellar:proxy-cache:*")) {
+            for (String path : scanKeys(jedis, PROXY_CACHE_KEY + "*")) {
 
-                final String[] split = path.split(":");
-                final String name = split[2];
+                try {
+                    final String name = path.substring(PROXY_CACHE_KEY.length());
 
-                final Map<String,String> map = jedis.hgetAll(path);
+                    final Map<String,String> map = jedis.hgetAll(path);
 
-                if (map == null || map.isEmpty()) {
-                    continue;
-                }
+                    if (map == null || map.isEmpty()) {
+                        continue;
+                    }
 
-                Proxy proxy = this.proxyFromName(name);
+                    Proxy proxy = this.proxyFromName(name);
 
-                if (proxy == null) {
-                    final int port = map.get("port") != null ? Integer.parseInt(map.get("port")) : 25565;
-                    this.proxies.add(proxy = new Proxy(name,port));
-                }
+                    if (proxy == null) {
+                        final int port = map.get("port") != null ? Integer.parseInt(map.get("port")) : 25565;
+                        this.proxies.add(proxy = new Proxy(name,port));
+                    }
 
-                if (map.get("status") != null) {
-                    proxy.setStatus(ProxyStatus.valueOf(map.get("status")));
-                }
+                    if (map.get("status") != null) {
+                        proxy.setStatus(ProxyStatus.valueOf(map.get("status")));
+                    }
 
-                if (map.get("region") != null) {
-                    proxy.setRegion(ProxyRegion.valueOf(map.get("region")));
-                }
+                    if (map.get("region") != null) {
+                        proxy.setRegion(ProxyRegion.valueOf(map.get("region")));
+                    }
 
-                if (map.get("onlinePlayers") != null) {
-                    proxy.setOnlinePlayers(Integer.parseInt(map.get("onlinePlayers")));
-                }
+                    if (map.get("onlinePlayers") != null) {
+                        proxy.setOnlinePlayers(Integer.parseInt(map.get("onlinePlayers")));
+                    }
 
-                if (map.get("maximumPlayers") != null) {
-                    proxy.setMaximumPlayers(Integer.parseInt(map.get("maximumPlayers")));
+                    if (map.get("maximumPlayers") != null) {
+                        proxy.setMaximumPlayers(Integer.parseInt(map.get("maximumPlayers")));
+                    }
+                } catch (RuntimeException e) {
+                    logger.warning("Ignoring invalid proxy cache entry " + path + ": " + e.getMessage());
                 }
 
             }
 
-            for (String path : jedis.keys("stellar:server-cache:*")) {
+            for (String path : scanKeys(jedis, SERVER_CACHE_KEY + "*")) {
 
-                final String[] split = path.split(":");
-                final String name = split[2];
+                try {
+                    final String name = path.substring(SERVER_CACHE_KEY.length());
 
-                final Map<String, String> map = jedis.hgetAll(path);
+                    final Map<String, String> map = jedis.hgetAll(path);
 
-                if (map == null || map.isEmpty()) {
-                    continue;
-                }
+                    if (map == null || map.isEmpty()) {
+                        continue;
+                    }
 
-                Server server = this.serverFromName(name);
+                    Server server = this.serverFromName(name);
 
-                if (server == null) {
-                    final int port = map.get("port") != null ? Integer.parseInt(map.get("port")) : 25565;
-                    this.servers.add(server = new Server(name,port));
-                }
+                    if (server == null) {
+                        final int port = map.get("port") != null ? Integer.parseInt(map.get("port")) : 25565;
+                        this.servers.add(server = new Server(name,port));
+                    }
 
-                if (map.get("status") != null) {
-                    server.setStatus(ServerStatus.valueOf(map.get("status")));
-                }
+                    if (map.get("status") != null) {
+                        server.setStatus(ServerStatus.valueOf(map.get("status")));
+                    }
 
-                if (map.get("group") != null) {
-                    server.setGroup(ServerGroup.valueOf(map.get("group")));
-                }
+                    if (map.get("group") != null) {
+                        server.setGroup(ServerGroup.valueOf(map.get("group")));
+                    }
 
-                if (map.get("onlinePlayers") != null) {
-                    server.setOnlinePlayers(Integer.parseInt(map.get("onlinePlayers")));
-                }
+                    if (map.get("onlinePlayers") != null) {
+                        server.setOnlinePlayers(Integer.parseInt(map.get("onlinePlayers")));
+                    }
 
-                if (map.get("maximumPlayers") != null) {
-                    server.setMaximumPlayers(Integer.parseInt(map.get("maximumPlayers")));
-                }
+                    if (map.get("maximumPlayers") != null) {
+                        server.setMaximumPlayers(Integer.parseInt(map.get("maximumPlayers")));
+                    }
 
-                if (map.get("oppedPlayers") != null) {
-                    server.setOppedPlayers(PidginHandler.GSON.<List<String>>fromJson(map.get("oppedPlayers"),ArrayList.class).stream().map(UUID::fromString).collect(Collectors.toList()));
-                }
+                    if (map.get("oppedPlayers") != null) {
+                        server.setOppedPlayers(PidginHandler.GSON.<List<String>>fromJson(map.get("oppedPlayers"),ArrayList.class).stream().map(UUID::fromString).collect(Collectors.toList()));
+                    }
 
-                if (map.get("whitelistedPlayers") != null) {
-                    server.setWhitelistedPlayers(PidginHandler.GSON.<List<String>>fromJson(map.get("whitelistedPlayers"),ArrayList.class).stream().map(UUID::fromString).collect(Collectors.toList()));
+                    if (map.get("whitelistedPlayers") != null) {
+                        server.setWhitelistedPlayers(PidginHandler.GSON.<List<String>>fromJson(map.get("whitelistedPlayers"),ArrayList.class).stream().map(UUID::fromString).collect(Collectors.toList()));
+                    }
+                } catch (RuntimeException e) {
+                    logger.warning("Ignoring invalid server cache entry " + path + ": " + e.getMessage());
                 }
 
             }
         } catch (Exception e) {
-            Logger.getLogger("Stellar").severe("Failed to load data from Redis: " + e.getMessage());
-            if (e.getMessage().contains("NOAUTH")) {
-                Logger.getLogger("Stellar").severe("REDIS AUTHENTICATION FAILED! Please check your credentials.");
+            final String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            logger.severe("Failed to load data from Redis: " + message);
+            if (message.contains("NOAUTH")) {
+                logger.severe("REDIS AUTHENTICATION FAILED! Please check your credentials.");
             }
         }
 
+    }
+
+    /**
+     * Recorre las claves con SCAN (no bloqueante) en lugar de KEYS.
+     */
+    private static List<String> scanKeys(Jedis jedis, String pattern) {
+        final List<String> keys = new ArrayList<>();
+        final ScanParams params = new ScanParams().match(pattern).count(100);
+        String cursor = ScanParams.SCAN_POINTER_START;
+        do {
+            final ScanResult<String> result = jedis.scan(cursor, params);
+            keys.addAll(result.getResult());
+            cursor = result.getStringCursor();
+        } while (!ScanParams.SCAN_POINTER_START.equals(cursor));
+        return keys;
     }
 
     public Server serverFromName(String name) {

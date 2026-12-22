@@ -14,6 +14,11 @@ public class StellarEnvironmentCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String s, String[] strings) {
+        if (!sender.hasPermission(cc.hyterdev.stellar.monitor.ServerMonitor.PERMISSION)) {
+            sender.sendMessage(ChatColor.RED + "No permission.");
+            return true;
+        }
+
         sender.sendMessage(ChatColor.GOLD.toString() + ChatColor.UNDERLINE + "Stellar Environment Dump");
         sender.sendMessage("");
         sender.sendMessage(ChatColor.GOLD + "Name: " + ChatColor.WHITE + Stellar.getInstance().getServerName());

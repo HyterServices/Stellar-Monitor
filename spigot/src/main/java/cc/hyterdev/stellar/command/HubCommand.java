@@ -30,27 +30,33 @@ public class HubCommand implements CommandExecutor {
 
         final Player player = (Player) commandSender;
 
-        if (Stellar.getInstance().getServerName().equalsIgnoreCase("Prison")) {
+        try {
+            if (Stellar.getInstance().getServerName().equalsIgnoreCase("Prison")) {
 
-            final Server hub = Stellar.getInstance().getStellarHandler().serverFromName("Hub-02");
+                final Server hub = Stellar.getInstance().getStellarHandler().serverFromName("Hub-02");
 
-            if (!hub.canJoin(player.getUniqueId())) {
+                if (hub == null || !hub.canJoin(player.getUniqueId())) {
+                    player.sendMessage(ChatColor.RED + "Unable to find a suitable hub, please try again later!");
+                    return false;
+                }
+
+                BungeeUtil.sendToServer(player, hub.getName());
+                return false;
+            }
+
+            final List<Server> availableHubs = Stellar.getInstance().getStellarHandler().getAvailableServers(player.getUniqueId(),ServerGroup.HUB).stream().filter(it -> !it.getName().equalsIgnoreCase(Stellar.getInstance().getServerName())).collect(Collectors.toList());
+
+            if (availableHubs.isEmpty()) {
                 player.sendMessage(ChatColor.RED + "Unable to find a suitable hub, please try again later!");
                 return false;
             }
 
-            BungeeUtil.sendToServer(player, hub.getName());
-            return false;
-        }
-
-        final List<Server> availableHubs = Stellar.getInstance().getStellarHandler().getAvailableServers(player.getUniqueId(),ServerGroup.HUB).stream().filter(it -> !it.getName().equalsIgnoreCase(Stellar.getInstance().getServerName())).collect(Collectors.toList());
-
-        if (availableHubs.isEmpty()) {
+            BungeeUtil.sendToServer(player,availableHubs.get(ThreadLocalRandom.current().nextInt(availableHubs.size())).getName());
+        } catch (RuntimeException e) {
+            // Si los datos de Redis aun no estan cargados, avisamos al jugador en vez de lanzar un error interno.
+            Stellar.getInstance().getLogger().warning("No se pudo resolver un hub para " + player.getName() + ": " + e.getMessage());
             player.sendMessage(ChatColor.RED + "Unable to find a suitable hub, please try again later!");
-            return false;
         }
-
-        BungeeUtil.sendToServer(player,availableHubs.get(ThreadLocalRandom.current().nextInt(availableHubs.size())).getName());
         return false;
     }
 }

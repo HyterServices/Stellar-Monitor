@@ -88,7 +88,8 @@ public class PidginHandler {
 		}
 
 		try {
-			return (Packet) this.idToType.get(id).newInstance();
+			final Object instance = this.idToType.get(id).getDeclaredConstructor().newInstance();
+			return (Packet) instance;
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
@@ -99,7 +100,7 @@ public class PidginHandler {
 	public void registerPacket(Class clazz) {
 		try {
 
-			final int id = (int) clazz.getDeclaredMethod("id").invoke(clazz.newInstance(), null);
+			final int id = (int) clazz.getDeclaredMethod("id").invoke(clazz.getDeclaredConstructor().newInstance());
 
 			if (this.idToType.containsKey(id) || this.typeToId.containsKey(clazz)) {
 				throw new IllegalStateException("A packet with that ID has already been registered");

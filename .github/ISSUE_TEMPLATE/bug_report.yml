@@ -1,0 +1,76 @@
+name: Reporte de error
+description: Informa de un comportamiento incorrecto o de un fallo reproducible en Stellar-Monitor.
+title: "[Bug]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportar un error. Antes de continuar:
+        - **No publiques secretos**, credenciales, tokens, URLs de webhooks, IPs reales ni datos personales en logs o configuraciones.
+        - Si el problema es una **vulnerabilidad de seguridad**, no lo reportes aquí: consulta `SECURITY.md`.
+        - Para solicitar una funcionalidad usa la otra plantilla.
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del error
+      description: ¿Qué ocurre y qué esperabas que ocurriera?
+      placeholder: Describe el fallo de forma clara y concreta.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      description: Secuencia mínima de pasos, comandos o eventos que permite reproducir el problema.
+      placeholder: |
+        1. Configurar ...
+        2. Ejecutar ...
+        3. Observar ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Stellar-Monitor
+      description: Versión, release o commit afectado.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: modules
+    attributes:
+      label: Módulo(s) afectado(s)
+      multiple: true
+      options:
+        - api
+        - proxy (BungeeCord)
+        - spigot
+        - Documentación / tooling
+        - No lo sé
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs o evidencia (saneados)
+      description: Pega solo los fragmentos relevantes de logs o configuración, sin credenciales ni datos sensibles.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto adicional
+      description: Entorno (versión de Java, Redis, BungeeCord/Spigot), cambios recientes u otra información útil.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Comprobaciones
+      options:
+        - label: He revisado que este reporte no contiene secretos, credenciales ni datos personales.
+          required: true
+        - label: He buscado entre los issues existentes y no encontré un reporte duplicado.
+          required: true

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Reportar una vulnerabilidad de seguridad
+    url: https://github.com/HyterServices/Stellar-Monitor/blob/main/SECURITY.md
+    about: No publiques vulnerabilidades en issues públicos. Sigue el proceso de SECURITY.md.
+  - name: Documentación y guía de contribución
+    url: https://github.com/HyterServices/Stellar-Monitor/blob/main/CONTRIBUTING.md
+    about: Consulta cómo preparar un Pull Request y cómo funcionan las etiquetas y validaciones.
+  - name: Soporte
+    url: https://github.com/HyterServices/Stellar-Monitor/blob/main/SUPPORT.md
+    about: Información sobre documentación, soporte y canales de contacto.

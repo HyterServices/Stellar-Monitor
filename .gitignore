@@ -1,3 +1,8 @@
 .idea/
 target/
 dependency-reduced-pom.xml
+
+# Informes generados localmente por los scripts de .github/scripts
+review-result.json
+release-result.json
+security-report.json
