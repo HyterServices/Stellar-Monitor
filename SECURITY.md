@@ -51,8 +51,8 @@ Quedan fuera de alcance:
 
 ## Controles de seguridad del repositorio
 
-- **CI y pruebas:** cada PR y push a `main` ejecutan `mvn -B -ntp clean verify` y verifican los artefactos.
-- **Auditoría de seguridad (`Security · Audit`):** escaneo de secretos en el árbol de texto y consulta de vulnerabilidades conocidas contra [OSV](https://osv.dev) para las dependencias Maven de ámbito `compile`/`runtime`; se ejecuta en PRs, push a `main`, semanalmente y bajo demanda.
+- **CI y pruebas:** cada PR y push a `main` ejecutan `mvn -B -ntp clean verify` (en JDK 17 con `--release 8`), verifican los artefactos y, además, un job `Compatibilidad Java 8` ejecuta las pruebas sobre una JVM Temurin 8 real para detectar dependencias con bytecode incompatible.
+- **Auditoría de seguridad (`Security · Audit`):** escaneo de secretos en el árbol de texto y consulta de vulnerabilidades conocidas contra [OSV](https://osv.dev) para las dependencias Maven de ámbito `compile`/`runtime` de **todos los módulos** (`api`, `proxy`, `spigot`); se ejecuta en PRs, push a `main`, semanalmente y bajo demanda. Las dependencias `provided`/`system` (BungeeCord, Spigot, Guava) no se auditan porque las suministra el contenedor/servidor y no se incluyen en el JAR del plugin.
 - **Review Bot:** análisis determinista de secretos, archivos sensibles, cambios en workflows, coherencia de etiquetas e intención; bloquea secretos, binarios y modificaciones externas a archivos de automatización. Solo aplica reglas propias del repositorio; no consulta servicios externos.
 - **Workflows endurecidos:** permisos mínimos por job, acciones de GitHub fijadas a SHA completo (política de Actions restringida a acciones propias de GitHub), sin checkout de código no confiable en `pull_request_target`, y secretos solo vía `env`/Secrets.
 - **Protección de la rama `main`:** los PRs deben pasar Label Gate, Review Bot, CI y Security Audit antes de que un mantenedor los fusione (squash). En el plan Free privado, GitHub no permite activar branch protection/rulesets; el workflow `Security · Main Guard` alerta a Discord y falla ante pushes directos a `main` sin PR integrado.

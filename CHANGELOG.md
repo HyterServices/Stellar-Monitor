@@ -11,6 +11,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - **Verificación de compatibilidad con Java 8 en CI:** nuevo job `Compatibilidad Java 8` que ejecuta `mvn test` sobre una JVM Temurin 8 real. Si una dependencia trae bytecode Java 9+ (class file major > 52), la JVM 8 no puede cargarla y las pruebas fallan; esto cierra el hueco de que el job JDK 17 (con `--release 8`) no detecte dependencias incompatibles en tiempo de ejecución. El auto-merge de Dependabot ahora exige también este check.
 - **Changelog verificado en Discord:** cuando un push a `main` supera `CI · Build & Tests`, el workflow `Notify · Discord Changelog` publica en el canal de operación un resumen del PR integrado (qué cambió, categoría según etiquetas, módulos afectados) junto con una sección "🧪 Qué probar" para confirmar el cambio. El contenido del PR se limpia, se trunca y se descarta si contiene patrones que parecen secretos.
 - **Auto-merge de dependencias seguras (`Dependabot · Auto-merge`):** fusiona automáticamente los PRs de Dependabot que solo actualizan librerías Maven (`pom.xml`), sin tocar APIs de plataforma/dependencias `system` (BungeeCord, vspigot) y con todo el CI en verde. El resto se deja para revisión manual.
+- **Auditoría OSV de todos los módulos:** `Security · Audit` resuelve las dependencias `compile`/`runtime` de `api`, `proxy` y `spigot` (antes solo `api`) y las consulta contra OSV. Las dependencias `provided`/`system` (suministradas por el contenedor) no se auditan porque no se incluyen en el JAR del plugin.
 
 ### Pendiente
 
