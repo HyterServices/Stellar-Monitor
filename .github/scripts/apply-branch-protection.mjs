@@ -13,6 +13,7 @@ import { repoContext, githubApi } from './lib/github.mjs';
 
 export const REQUIRED_CHECKS = [
   'Build & Tests (JDK 17)',
+  'Compatibilidad Java 8',
   'Label Gate',
   'Review Bot',
   'Security Audit (OSV + Secret Scan)',
