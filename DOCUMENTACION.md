@@ -1,20 +1,19 @@
 # Documentación de Stellar
 
-Acá dejé todo lo que armé en el plugin, separado por módulos y sistemas. Está
-escrito como lo fui armando yo, para no perderme después. HyterMC.
+Acá documentamos todo lo que construimos en el plugin, separado por módulos y sistemas. HyterServices.
 
 ---
 
 ## 1. Qué es Stellar y cómo está parado
 
 Stellar es una red de Minecraft con un proxy BungeeCord y varios servidores
-Spigot. Lo que hice fue que cada servidor publica su estado cada 3 segundos y
+Spigot. Lo que hicimos fue que cada servidor publica su estado cada 3 segundos y
 los demás se enteran por Redis. Así el proxy sabe dónde hay lugar para mandar
 jugadores y el staff ve lo que pasa en toda la red.
 
 Son tres módulos Maven:
 
-| Módulo | Qué puse adentro |
+| Módulo | Qué contiene |
 |---|---|
 | `api` | Modelos (`Proxy`, `Server`), `StellarHandler`, el bus de paquetes Pidgin y el Server Monitor. |
 | `proxy` | El plugin de BungeeCord: manda al hub, redirige kicks y corta el login en mantenimiento. |
@@ -22,21 +21,21 @@ Son tres módulos Maven:
 
 ### Cómo se comunican
 
-Usé Redis para dos cosas:
+Usamos Redis para dos cosas:
 
 1. **Pub/Sub**: el canal se llama `STELLAR`. Los paquetes viajan como
    `id;json`. Cada nodo se suscribe al arrancar y escucha los paquetes de los
    demás, incluidos los suyos.
 2. **Caché**: hash con clave `stellar:proxy-cache:<nombre>` y
-   `stellar:server-cache:<nombre>`. Les puse `expire` de 10 segundos. Como el
+   `stellar:server-cache:<nombre>`. Les pusimos `expire` de 10 segundos. Como el
    heartbeat va cada 3 segundos, un servidor que muere se cae de la caché.
-   También dejé las claves `stellar:maintenanceMode`,
+   También dejamos las claves `stellar:maintenanceMode`,
    `stellar:maintenanceList`, `stellar:maintenanceRanks` y
    `stellar:knownPlayers` para el estado, las excepciones de rango y los UUID
    de jugadores vistos previamente.
 
 El hilo que escucha Redis es el de Jedis. Por eso los mensajes a jugadores los
-mandé siempre por el scheduler del proxy o por el hilo principal de Bukkit.
+mandamos siempre por el scheduler del proxy o por el hilo principal de Bukkit.
 
 ---
 
@@ -44,8 +43,8 @@ mandé siempre por el scheduler del proxy o por el hilo principal de Bukkit.
 
 ### Modelos
 
-**`Proxy`**. Guardé nombre, puerto, `ProxyStatus`, `ProxyRegion` y dos
-`AtomicInteger` (jugadores online y máximo). Le dejé tres constructores: uno
+**`Proxy`**. Guardamos nombre, puerto, `ProxyStatus`, `ProxyRegion` y dos
+`AtomicInteger` (jugadores online y máximo). Le dejamos tres constructores: uno
 vacío para el handler, uno con región para el heartbeat y uno desde JSON.
 `toJsonObject()` arma lo que se publica, `refresh()` actualiza lo que llegó y
 `cache()` escribe el hash en Redis con el TTL de 10 s.
@@ -56,7 +55,7 @@ El constructor que recibe el `JavaPlugin` saca todo del servidor de Bukkit.
 `canJoin(uuid)` es el que decide si alguien entra: si whitelist, solo ops y
 whitelisted; si está lleno, no; y si está offline, no.
 
-**`ServerPerformance`**. Guardé `tps` y `fullTick`, con su JSON.
+**`ServerPerformance`**. Guardamos `tps` y `fullTick`, con su JSON.
 
 **Enums**. `ProxyStatus` (ONLINE/OFFLINE), `ProxyRegion` (EUROPE, AUSTRALIA,
 UNITED_STATES), `ServerStatus` (ONLINE, OFFLINE, WHITELISTED) y `ServerGroup`
@@ -64,13 +63,13 @@ UNITED_STATES), `ServerStatus` (ONLINE, OFFLINE, WHITELISTED) y `ServerGroup`
 MINI_GAMES, DEV, SURVIVAL, GENS, KIT_PVP, SKY_BLOCK, PRISON, FACTIONS,
 SKY_WARS, BED_WARS).
 
-**Comparadores**. Dejé uno por campo (`Players`, `Port`, `Status`, `Group` y
+**Comparadores**. Dejamos uno por campo (`Players`, `Port`, `Status`, `Group` y
 `Region`) para ordenar proxies y servidores.
 
 ### `StellarHandler`
 
-Es el registro en memoria. En `load()` leo la caché de Redis y armo las listas
-de proxies y servidores. De ahí saco:
+Es el registro en memoria. En `load()` leemos la caché de Redis y armamos las listas
+de proxies y servidores. De ahí sacamos:
 
 - `proxyFromName()` / `serverFromName()`: búsqueda ignorando mayúsculas.
 - `getSortedProxies()` / `getSortedServers()`: listas ordenadas.
@@ -80,7 +79,7 @@ de proxies y servidores. De ahí saco:
 
 ### Pidgin (el bus de mensajes)
 
-Lo dejé como estaba, es el sistema de paquetes:
+Es el sistema de paquetes:
 
 - `PidginHandler`: crea el `JedisPool`, abre la suscripción, publica con
   `sendPacket()`, crea paquetes con `buildPacket(id)` y registra paquetes y
@@ -88,13 +87,13 @@ Lo dejé como estaba, es el sistema de paquetes:
 - `PidginPubSub.onMessage()`: parte el mensaje por `;`, arma el paquete, lo
   deserializa y llama a los métodos con `@IncomingPacketHandler`.
 - `Packet`: interfaz con `id()`, `serialize()` y `deserialize()`.
-- `PacketListener` / `PacketListenerData`: Guardé el método, la instancia y la
+- `PacketListener` / `PacketListenerData`: guardamos el método, la instancia y la
   clase del paquete que le interesa.
 - `PacketExceptionHandler`: se usa al publicar si algo sale mal.
 
-### Paquetes que dejé registrados
+### Paquetes registrados
 
-| ID | Paquete | Para qué lo uso |
+| ID | Paquete | Para qué lo usamos |
 |---|---|---|
 | 454 | `ProxyUpdatePacket` | Estado de un proxy (jugadores, región, online). |
 | 455 | `ServerUpdatePacket` | Estado de un servidor (jugadores, grupo, whitelist). |
@@ -103,21 +102,21 @@ Lo dejé como estaba, es el sistema de paquetes:
 | 458 | `MaintenanceModePacket` | Prender/apagar el modo mantenimiento. |
 | 459 | `WhitelistCommandPacket` | Avisar que alguien corrió `/whitelist on/off`. |
 
-### Server Monitor (el sistema nuevo)
+### Server Monitor
 
-Lo puse en `api` para que los dos lados usen lo mismo:
+Lo pusimos en `api` para que los dos lados usen lo mismo:
 
 - `ServerMonitor`: arma los textos, guarda el último estado por servidor para
   no repetir avisos y aplica permisos + prioridad antes de mandar.
 - `MonitorViewer`: la vista genérica de un jugador (prioridad, permiso y
   `sendMessage`). Las implementaciones están en cada módulo (`ProxyMonitor` y
   `SpigotMonitor`).
-- `PriorityUtil`: saco la prioridad de los permisos `stellar.priority.<n>` y
-  comparo quién puede ver a quién.
+- `PriorityUtil`: sacamos la prioridad de los permisos `stellar.priority.<n>` y
+  comparamos quién puede ver a quién.
 - `WhitelistCommandPacket`: el paquete 459 con servidor, staff, prioridad,
   acción y color.
 
-Los colores y el permiso del monitor los dejé fijos en el código. No toqué el
+Los colores y el permiso del monitor los dejamos fijos en el código. No tocamos el
 `config.yml` para esto porque es interno del plugin.
 
 ---
@@ -126,56 +125,56 @@ Los colores y el permiso del monitor los dejé fijos en el código. No toqué el
 
 ### `Stellar`
 
-En `onEnable()` hice esto en orden: armé el `StellarConfig`, tomé `name` y
-`region` (si falta algo, tiro RuntimeException), abrí Redis, registré los seis
-paquetes, creé el `StellarHandler`, registré `StellarListener`, `HubListener` y
-`MaintenanceListener`, registré `/maintenance` y schedulé el `StellarRunnable`
-cada 3 segundos. También desactivé el comando `/server` de Bungee para que lo
+En `onEnable()` hacemos esto en orden: armamos el `StellarConfig`, tomamos `name` y
+`region` (si falta algo, lanzamos RuntimeException), abrimos Redis, registramos los seis
+paquetes, creamos el `StellarHandler`, registramos `StellarListener`, `HubListener` y
+`MaintenanceListener`, registramos `/maintenance` y schedulamos el `StellarRunnable`
+cada 3 segundos. También desactivamos el comando `/server` de Bungee para que lo
 maneje el servidor.
 
-En `onDisable()` mando el proxy como OFFLINE, lo guardo en caché, publico el
-`ProxyUpdatePacket` y cierro el pool.
+En `onDisable()` mandamos el proxy como OFFLINE, lo guardamos en caché, publicamos el
+`ProxyUpdatePacket` y cerramos el pool.
 
 ### `HubListener`
 
-- `onPing`: sumo los jugadores de todos los servidores y se lo pongo al ping
+- `onPing`: sumamos los jugadores de todos los servidores y se los ponemos al ping
   del proxy.
-- `onStaffServerSwitch`: si el que entra es staff, mando el aviso de entrada o
-  de cambio de servidor. Acá apliqué la jerarquía: solo lo recibe quien tiene
+- `onStaffServerSwitch`: si el que entra es staff, mandamos el aviso de entrada o
+  de cambio de servidor. Acá aplicamos la jerarquía: solo lo recibe quien tiene
   prioridad igual o mayor a la del que se movió, incluido el propio staff.
-- `onPostLogin`: si el jugador no tiene servidor, elijo uno de los hubs con
+- `onPostLogin`: si el jugador no tiene servidor, elegimos uno de los hubs con
   `getAvailableServers(..., HUB)` al azar. Si no hay o no existe el `ServerInfo`,
-  lo desconecto con *Exit code: 1* o *Exit code: 2*.
-- `onKick`: si el motivo contiene "Server closed", lo mando a otro hub. Si no
-  hay hub, lo desconecto.
-- `onDisconnect`: lo agregué yo. Si se va un staff, mando el aviso con el mismo
+  lo desconectamos con *Exit code: 1* o *Exit code: 2*.
+- `onKick`: si el motivo contiene "Server closed", lo mandamos a otro hub. Si no
+  hay hub, lo desconectamos.
+- `onDisconnect`: lo agregamos nosotros. Si se va un staff, mandamos el aviso con el mismo
   filtro de jerarquía.
 
-Los mensajes de staff los dejé con el prefix `[HyterMC]` en aqua.
+Los mensajes de staff los dejamos con el prefix `[HyterMC]` en aqua.
 
 ### `MaintenanceListener`
 
 En `PostLogin` con prioridad `LOWEST`: si el modo mantenimiento está prendido y
-el jugador no tiene permiso de bypass ni está exento por UUID/rango, desconecto
-al jugador. También bloqueo conexiones a servidores durante el mantenimiento.
+el jugador no tiene permiso de bypass ni está exento por UUID/rango, desconectamos
+al jugador. También bloqueamos conexiones a servidores durante el mantenimiento.
 La MOTD de ping del proxy y el texto de kick se pueden configurar. El comando
 `/maintenance` cambia el modo global; desde el proxy no inicia el reinicio.
 
 ### `StellarListener` (proxy)
 
-- `onProxyUpdate`: creo o actualizo un `Proxy`.
-- `onServerUpdate`: creo o actualizo un `Server` y le paso el cambio de estado
+- `onProxyUpdate`: creamos o actualizamos un `Proxy`.
+- `onServerUpdate`: creamos o actualizamos un `Server` y le pasamos el cambio de estado
   al `ProxyMonitor`; el proxy es el único que publica los logs del monitor para
   que no se repitan con los que antes enviaba cada Spigot.
-- `onWhitelistCommand`: se lo paso al `ProxyMonitor`.
-- `onMaintenanceKick`: desconecto a los jugadores no exentos del proxy.
-- `onMaintenanceMode`: prendo/apago el flag en el handler.
-- `onMaintenanceList`: agrego o saco el UUID de la lista.
+- `onWhitelistCommand`: se lo pasamos al `ProxyMonitor`.
+- `onMaintenanceKick`: desconectamos a los jugadores no exentos del proxy.
+- `onMaintenanceMode`: prendemos/apagamos el flag en el handler.
+- `onMaintenanceList`: agregamos o sacamos el UUID de la lista.
 
 ### `StellarRunnable`
 
-Cada 3 segundos armo un `Proxy` con los jugadores del proxy y el `playerLimit`,
-lo cacheo en Redis y publico el `ProxyUpdatePacket`.
+Cada 3 segundos armamos un `Proxy` con los jugadores del proxy y el `playerLimit`,
+lo cacheamos en Redis y publicamos el `ProxyUpdatePacket`.
 
 ### `StellarAPI` y `StaffPriority`
 
@@ -189,32 +188,32 @@ lo cacheo en Redis y publico el `ProxyUpdatePacket`.
 
 ### `Stellar`
 
-En `onEnable()` hice `saveDefaultConfig()`, saqué Redis del config (con fallback
-a la variable `REDIS_PASSWORD` y al config de Proton), tomé `name` y `group`,
-abrí Redis, registré los paquetes, el handler, los listeners, el scheduler de
+En `onEnable()` hacemos `saveDefaultConfig()`, sacamos Redis del config (con fallback
+a la variable `REDIS_PASSWORD` y al config de Proton), tomamos `name` y `group`,
+abrimos Redis, registramos los paquetes, el handler, los listeners, el scheduler de
 3 segundos, los comandos y el canal `BungeeCord`.
 
-En `onDisable()` marco el servidor como OFFLINE, lo cacheo, publico el paquete
-y cierro el pool.
+En `onDisable()` marcamos el servidor como OFFLINE, lo cacheamos, publicamos el paquete
+y cerramos el pool.
 
 ### `StellarRunnable`
 
-Cada 3 segundos armo un `Server` desde Bukkit (jugadores, máximo, ops,
-whitelist y estado), lo cacheo y publico el `ServerUpdatePacket`. Si `stopping`
-está prendido, lo mando como OFFLINE.
+Cada 3 segundos armamos un `Server` desde Bukkit (jugadores, máximo, ops,
+whitelist y estado), lo cacheamos y publicamos el `ServerUpdatePacket`. Si `stopping`
+está prendido, lo mandamos como OFFLINE.
 
 ### `StellarListener` (spigot)
 
-Igual que en el proxy: actualizo proxies y servidores, paso el cambio de estado
+Igual que en el proxy: actualizamos proxies y servidores, pasamos el cambio de estado
 sin publicar logs localmente (los publica el proxy para evitar duplicados), y
-mantengo el modo mantenimiento. Al desactivarlo, cancelo el conteo local.
+mantenemos el modo mantenimiento. Al desactivarlo, cancelamos el conteo local.
 
 ### `WhitelistListener`
 
-Lo agregué yo. Escucho `PlayerCommandPreprocessEvent` en `MONITOR`, me quedo
-con `/whitelist on` y `/whitelist off`, chequeo que sea staff y que tenga el
-permiso de vanilla, y publico el paquete 459 por Redis en async. Si no, no
-anoto nada.
+Lo agregamos nosotros. Escuchamos `PlayerCommandPreprocessEvent` en `MONITOR`, nos quedamos
+con `/whitelist on` y `/whitelist off`, chequeamos que sea staff y que tenga el
+permiso de vanilla, y publicamos el paquete 459 por Redis en async. Si no, no
+anotamos nada.
 
 ### `MaintenanceCommand` y `MaintenanceCountdown`
 
@@ -234,7 +233,7 @@ su MOTD, pero no inicia un conteo.
 
 ### `BungeeUtil.sendToServer`
 
-Escribo `Connect` y el nombre del servidor en el canal `BungeeCord`, le mando
+Escribimos `Connect` y el nombre del servidor en el canal `BungeeCord`, le mandamos
 el mensaje al jugador y listo.
 
 ---
@@ -260,13 +259,13 @@ Ejemplos de respuesta:
 
 | Permiso | Quién lo usa | Para qué |
 |---|---|---|
-| `stellar.priority.100` ... `stellar.priority.1` | Staff | Definen la jerarquía. Tomo el número más alto. |
+| `stellar.priority.100` ... `stellar.priority.1` | Staff | Definen la jerarquía. Tomamos el número más alto. |
 | `stellar.servermonitor` | Staff | Ver logs del monitor y ejecutar `/maintenance`. |
 | `stellar.maintenance.bypass` | Staff/configuración | Entrar y permanecer durante mantenimiento; el nodo puede configurarlo con `maintenance.bypass-permission`. |
 | `stellar.command.server` | Staff | Usar `/server`. |
 | `minecraft.command.whitelist` / `bukkit.command.whitelist` | Staff | Poder correr `/whitelist on/off` y que se registre. |
 
-### Cómo lo dejé configurado
+### Cómo lo dejamos configurado
 
 Owner 100, Admin 50, Mod 25:
 
@@ -287,7 +286,7 @@ lp group staff permission set stellar.command.server true
 | Admin (50) | Sí | Sí | **No** |
 | Mod (25) | Sí | Sí | Sí |
 
-La regla que puse fue: `viewer > 0 && viewer >= target`. El que no es staff
+La regla que pusimos fue: `viewer > 0 && viewer >= target`. El que no es staff
 (prioridad 0) no ve nada de esto.
 
 ---
@@ -380,7 +379,7 @@ conozca su UUID. No se consulta ningún servicio externo.
 
 ---
 
-## 9. Flujos que armé
+## 9. Flujos que armamos
 
 **Arranca un servidor**: el `StellarRunnable` publica su estado → los demás
 crean o actualizan el `Server` → el `ServerMonitor` ve `OFFLINE -> ONLINE` y
