@@ -50,9 +50,15 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Resolver dependencias Maven de runtime/compile
+      # Instala los modulos para que la dependencia interna (stellar-api) se
+      # resuelva al listar; asi el escaneo OSV cubre TODOS los modulos y no solo api.
+      - name: Instalar modulos (resuelve la dependencia interna stellar-api)
         working-directory: workspace
-        run: mvn -B -ntp -pl api dependency:list -DincludeScope=runtime -DoutputFile="$RUNNER_TEMP/maven-deps.txt" -DappendOutput=false
+        run: mvn -B -ntp -DskipTests install
+
+      - name: Resolver dependencias Maven de runtime/compile (todos los modulos)
+        working-directory: workspace
+        run: mvn -B -ntp dependency:list -DincludeScope=runtime -DoutputFile="$RUNNER_TEMP/maven-deps.txt" -DappendOutput=true
 
       - name: Auditar secretos y dependencias (OSV)
         env:
