@@ -11,12 +11,15 @@
  */
 import { repoContext, githubApi } from './lib/github.mjs';
 
+// Label Gate y Review Bot quedan excluidos temporalmente: sus workflows
+// pull_request_target fallan con startup_failure en este repositorio (incidencia
+// de plataforma de GitHub, en gestion). Exigirlos bloquearia todos los PRs.
+// Re-agregar cuando se resuelva la incidencia.
 export const REQUIRED_CHECKS = [
   'Build & Tests (JDK 17)',
   'Compatibilidad Java 8',
-  'Label Gate',
-  'Review Bot',
   'Security Audit (OSV + Secret Scan)',
+  'Scripts Self-Test',
 ];
 
 export function buildProtectionPayload() {
