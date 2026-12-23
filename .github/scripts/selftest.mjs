@@ -37,6 +37,7 @@ import { buildPrEmbed } from './notify-pr.mjs';
 import { buildReviewEmbed } from './notify-review.mjs';
 import { buildCiEmbed, isCompilationFailureLog, extractCompileErrorSnippet, stripAnsi } from './notify-ci.mjs';
 import { cleanMarkdown, extractSection, changelogCategory, detectModules, buildTestGuidance, buildChangelogEmbed } from './notify-changelog.mjs';
+import { evaluateAutoMerge, latestCheckRunsByname, REQUIRED_CHECKS as AUTO_MERGE_CHECKS } from './auto-merge-dependabot.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -556,6 +557,47 @@ await test('notify-changelog oculta el contenido si el PR trae un patron de secr
   const embed = buildChangelogEmbed({ pr, files: [{ filename: 'README.md' }], repoName: 'Stellar-Monitor' });
   assert.ok(!JSON.stringify(embed).includes(fakeGithubToken), 'no debe exponer el secreto');
   assert.match(embed.description, /omitió/i);
+});
+
+await test('auto-merge: PR de Dependabot solo-pom con CI verde es elegible', () => {
+  const pr = { user: { login: 'dependabot[bot]' }, labels: [{ name: 'dependencies' }], draft: false, mergeable: true };
+  const files = [{ filename: 'pom.xml', patch: '@@ -1 +1 @@\n-<version>2.8.9</version>\n+<version>2.15.0</version>' }];
+  const checkRuns = AUTO_MERGE_CHECKS.map((name) => ({ name, status: 'completed', conclusion: 'success', started_at: '2026-01-01T00:00:00Z' }));
+  const statuses = [{ context: 'stellar/review', state: 'success' }, { context: 'stellar/label-gate', state: 'success' }];
+  const r = evaluateAutoMerge({ pr, files, checkRuns, statuses });
+  assert.equal(r.eligible, true);
+  assert.deepEqual(r.reasons, []);
+});
+
+await test('auto-merge: rechaza si el diff toca BungeeCord/vspigot/system aunque este verde', () => {
+  const pr = { user: { login: 'dependabot[bot]' }, labels: [{ name: 'dependencies' }], draft: false, mergeable: true };
+  const files = [{ filename: 'proxy/pom.xml', patch: '@@ -1 +1 @@\n-<version>1.12-SNAPSHOT</version>\n+<version>1.21-R0.4</version>\n+<systemPath>lib/bungeecord-api-1.21.jar</systemPath>' }];
+  const checkRuns = AUTO_MERGE_CHECKS.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
+  const statuses = [{ context: 'stellar/review', state: 'success' }, { context: 'stellar/label-gate', state: 'success' }];
+  const r = evaluateAutoMerge({ pr, files, checkRuns, statuses });
+  assert.equal(r.eligible, false);
+  assert.ok(r.reasons.some((x) => /plataforma|system/i.test(x)));
+});
+
+await test('auto-merge: rechaza no-pom, check fallido, autor distinto o status ausente', () => {
+  const base = { user: { login: 'dependabot[bot]' }, labels: [{ name: 'dependencies' }], draft: false, mergeable: true };
+  const green = AUTO_MERGE_CHECKS.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
+  const st = [{ context: 'stellar/review', state: 'success' }, { context: 'stellar/label-gate', state: 'success' }];
+  const pom = [{ filename: 'pom.xml', patch: '+x' }];
+  assert.equal(evaluateAutoMerge({ pr: base, files: [{ filename: 'src/main/java/X.java', patch: '+x' }], checkRuns: green, statuses: st }).eligible, false);
+  const red = green.map((c) => (c.name === 'Build & Tests (JDK 17)' ? { ...c, conclusion: 'failure' } : c));
+  assert.equal(evaluateAutoMerge({ pr: base, files: pom, checkRuns: red, statuses: st }).eligible, false);
+  assert.equal(evaluateAutoMerge({ pr: { ...base, user: { login: 'persona' } }, files: pom, checkRuns: green, statuses: st }).eligible, false);
+  assert.equal(evaluateAutoMerge({ pr: base, files: pom, checkRuns: green, statuses: [{ context: 'stellar/review', state: 'success' }] }).eligible, false);
+  assert.equal(evaluateAutoMerge({ pr: base, files: pom, checkRuns: green.filter((c) => c.name !== 'Scripts Self-Test'), statuses: st }).eligible, false);
+});
+
+await test('auto-merge: latestCheckRunsByname se queda con el mas reciente por nombre', () => {
+  const runs = [
+    { name: 'Build & Tests (JDK 17)', status: 'completed', conclusion: 'failure', started_at: '2026-01-01T00:00:00Z' },
+    { name: 'Build & Tests (JDK 17)', status: 'completed', conclusion: 'success', started_at: '2026-01-02T00:00:00Z' },
+  ];
+  assert.equal(latestCheckRunsByname(runs).get('Build & Tests (JDK 17)').conclusion, 'success');
 });
 
 await test('extractChangelogSection extrae la seccion 1.0.0 real de CHANGELOG.md', () => {
