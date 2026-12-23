@@ -12,17 +12,23 @@ Este documento explica cómo obtener ayuda con **HyterServices/Stellar-Monitor**
 
 ## ¿Necesitas ayuda?
 
-- **Errores reproducibles o solicitudes de funcionalidad:** abre un issue usando las plantillas disponibles en la pestaña *Issues*. Incluye:
-  - Versión de Stellar-Monitor, del proxy (BungeeCord) y de los servidores (Spigot).
-  - Pasos para reproducir el problema y comportamiento esperado frente al observado.
-  - Fragmentos relevantes de logs o configuración **sin credenciales, IPs reales, tokens ni datos personales**.
-- **Dudas sobre un cambio:** abre el Pull Request o un issue de consulta explicando el contexto.
-- **Vulnerabilidades de seguridad:** sigue [`SECURITY.md`](SECURITY.md) y no publiques detalles explotables en issues.
+Nuestro **canal de soporte oficial es Discord**: **[discord.gg/tWm4rdkDhX](https://discord.gg/tWm4rdkDhX)**
+
+Únete al Discord de soporte y plantea ahí tu problema, duda o sugerencia. Para poder ayudarte mejor, incluye:
+
+- Versión de Stellar-Monitor, del proxy (BungeeCord) y de los servidores (Spigot).
+- Pasos para reproducir el problema y el comportamiento esperado frente al observado.
+- Fragmentos relevantes de logs o configuración **sin credenciales, IPs reales, tokens ni datos personales**.
+
+Complementos:
+
+- **Errores y funcionalidades con seguimiento público:** si prefieres que quede registrado en el repositorio, abre un issue con las plantillas de la pestaña *Issues*.
+- **Vulnerabilidades de seguridad:** no las publiques en Discord ni en issues. Sigue [`SECURITY.md`](SECURITY.md).
 
 ## Qué no se ofrece
 
 - Soporte para forks modificados o versiones alteradas del plugin.
 - Ayuda con configuraciones de servidores de terceros fuera del alcance de Stellar-Monitor (por ejemplo, instalación de Redis o permisos de LuckPerms más allá de los ejemplos documentados).
-- Atención en canales externos no oficiales.
+- Atención en canales externos no oficiales: el único canal oficial de soporte es el Discord de arriba.
 
 El soporte lo prestan los mantenedores de forma voluntaria y en la medida de sus posibilidades; no se garantizan plazos de respuesta.
