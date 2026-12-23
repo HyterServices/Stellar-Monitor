@@ -37,7 +37,8 @@ public class BungeeUtil {
             });
 
         } catch (Exception e) {
-            e.printStackTrace();
+            java.util.logging.Logger.getLogger("Stellar")
+                    .log(java.util.logging.Level.WARNING, "Failed to send player to " + server, e);
         }
 
     }

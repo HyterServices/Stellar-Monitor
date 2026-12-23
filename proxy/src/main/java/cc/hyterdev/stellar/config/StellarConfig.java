@@ -59,7 +59,8 @@ public class StellarConfig {
         try {
             ConfigurationProvider.getProvider(YamlConfiguration.class).save(configuration, file);
         } catch (IOException e) {
-            e.printStackTrace();
+            java.util.logging.Logger.getLogger("Stellar")
+                    .log(java.util.logging.Level.WARNING, "No pude guardar el config.yml de Stellar", e);
         }
 
     }

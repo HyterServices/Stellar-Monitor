@@ -68,6 +68,12 @@ public class Stellar extends Plugin {
             redisPassword = System.getenv("REDIS_PASSWORD");
         }
 
+        if (redisPassword == null || redisPassword.isEmpty()) {
+            this.getLogger().warning("Redis is configured without a password: any process able to reach the Redis "
+                    + "server could publish control messages to the network. Set redis.password or the "
+                    + "REDIS_PASSWORD environment variable.");
+        }
+
         this.pidginHandler = new PidginHandler(
                 redisHost,
                 this.config.getConfiguration().getInt("redis.port", 6379),
@@ -105,6 +111,7 @@ public class Stellar extends Plugin {
         proxy.cache(this.pidginHandler.getPool());
         this.pidginHandler.sendPacket(new ProxyUpdatePacket(proxy.toJsonObject()));
 
+        this.pidginHandler.shutdown();
         this.pidginHandler.getPool().close();
     }
 
