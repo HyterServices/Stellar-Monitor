@@ -43,6 +43,12 @@ async function main() {
     console.log('Push sin commit (borrado de rama); nada que verificar.');
     return;
   }
+  // Creación de rama (before en ceros): no es un push directo a un main ya existente,
+  // así que no se alerta (p. ej. el primer push al bootstrapar el repositorio).
+  if (/^0+$/.test(String(event.before || ''))) {
+    console.log('Creación de rama (sin historial previo); no se alerta.');
+    return;
+  }
   const pr = await findMergedPr(ctx, sha, head.message);
   if (pr) {
     console.log(`Push asociado al PR integrado #${pr.number}; sin alerta.`);
