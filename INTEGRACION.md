@@ -24,9 +24,9 @@ El transporte Redis Pub/Sub real, los listeners de BungeeCord/Spigot y los coman
 
 1. Levanta Redis y anota `host`, `puerto`, `contraseña` y la `base de datos`.
 2. Compila con `mvn -B -ntp clean verify` y copia los JAR:
-   - `proxy/target/stellar-proxy-1.0.0.jar` → `plugins/` de BungeeCord.
-   - `spigot/target/stellar-spigot-1.0.0.jar` → `plugins/` de cada Spigot.
-   - `api/target/stellar-api-1.0.0.jar` si algún entorno lo necesita por separado.
+   - `proxy/target/stellar-proxy-<version>.jar` (p. ej. `1.0.1`) → `plugins/` de BungeeCord.
+   - `spigot/target/stellar-spigot-<version>.jar` → `plugins/` de cada Spigot.
+   - `api/target/stellar-api-<version>.jar` si algún entorno lo necesita por separado.
 3. Configura la conexión a Redis en la config de cada plugin (mismo `host`/`puerto`/`password`/`canal STELLAR` en todos los nodos). El canal por defecto es `STELLAR`.
 
 ## Escenarios que conviene comprobar
@@ -41,6 +41,7 @@ Ejecuta cada escenario con al menos un proxy y un servidor Spigot conectados al 
 | Mantenimiento global | `/maintenance on` desde el proxy | MOTD/kick en login, lista de jugadores y rangos; `off` lo revierte |
 | Detección de whitelist | `/whitelist on` y `off` en un Spigot | El aviso se publica y se ve centralizado desde el proxy |
 | Aislamiento por permisos | Comprueba con jugadores sin `stellar.servermonitor` / `stellar.priority.<n>` | Solo ven la actividad que su permiso/jerarquía permite |
+| Mensajes sin firma | Con `redis-cli`, publica en el canal `STELLAR` un mensaje del formato antigo (`PUBLISH STELLAR "454;{}"`) o con firma inválida | El nodo lo descarta y registra `Rejected a Pidgin message with an invalid signature...`; la red no se ve afectada |
 
 ## Criterio de "corregido al 100%"
 
