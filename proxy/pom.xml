@@ -17,41 +17,41 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.34</version>
+            <version>1.18.48</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>net.md-5</groupId>
             <artifactId>bungeecord-api</artifactId>
-            <version>1.12-SNAPSHOT</version>
+            <version>1.21-R0.4</version>
             <scope>system</scope>
             <systemPath>${project.basedir}/lib/bungeecord-api-1.12-SNAPSHOT.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>net.md-5</groupId>
             <artifactId>bungeecord-chat</artifactId>
-            <version>1.12-SNAPSHOT</version>
+            <version>1.21-R0.4</version>
             <scope>system</scope>
             <systemPath>${project.basedir}/lib/bungeecord-chat-1.12-SNAPSHOT.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>net.md-5</groupId>
             <artifactId>bungeecord-config</artifactId>
-            <version>1.12-SNAPSHOT</version>
+            <version>1.21-R0.4</version>
             <scope>system</scope>
             <systemPath>${project.basedir}/lib/bungeecord-config-1.12-SNAPSHOT.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>net.md-5</groupId>
             <artifactId>bungeecord-event</artifactId>
-            <version>1.12-SNAPSHOT</version>
+            <version>1.21-R0.4</version>
             <scope>system</scope>
             <systemPath>${project.basedir}/lib/bungeecord-event-1.12-SNAPSHOT.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>net.md-5</groupId>
             <artifactId>bungeecord-protocol</artifactId>
-            <version>1.12-SNAPSHOT</version>
+            <version>1.21-R0.4</version>
             <scope>system</scope>
             <systemPath>${project.basedir}/lib/bungeecord-protocol-1.12-SNAPSHOT.jar</systemPath>
         </dependency>
