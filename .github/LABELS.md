@@ -7,8 +7,8 @@ Este repositorio usa un vocabulario controlado de **25 etiquetas**: 21 de clasif
 1. **Cada Pull Request debe tener al menos una etiqueta de clasificación válida.** Las etiquetas de estado **no cuentan** como clasificación.
 2. **Los colaboradores externos no pueden asignar etiquetas** en un repositorio del que no son colaboradores. Durante el triage, un mantenedor aplica las etiquetas. El bot puede **sugerir** etiquetas según las rutas modificadas, pero nunca las aplica automáticamente ni decide por el mantenedor.
 3. **Coherencia:** el PR debe tener etiquetas coherentes con su contenido y con los archivos modificados. El Review Bot revisa la coherencia; el Label Gate comprueba la validez formal.
-4. **Etiquetas contradictorias:** si un PR combina etiquetas contradictorias, el Label Gate **falla** y se requiere revisión humana para corregirlas. La lista de pares contradictorios está en `labels-config.mjs` (`CONFLICTING_PAIRS`).
-5. **`approved` no sustituye la aprobación humana:** la etiqueta `approved` solo es válida si existe al menos una revisión humana `APPROVED` de otra persona (distinta del autor y de bots) y ninguna revisión humana vigente solicitando cambios. Nunca se aplica automáticamente y no autoriza el merge por sí sola.
+4. **Etiquetas contradictorias:** si un PR combina etiquetas contradictorias, el Label Gate **falla** y hay que corregirlas a mano. La lista de pares contradictorios está en `labels-config.mjs` (`CONFLICTING_PAIRS`).
+5. **`approved` no sustituye la aprobación de un mantenedor:** la etiqueta `approved` solo es válida si existe al menos una revisión `APPROVED` real de otra persona (distinta del autor y de bots) y ninguna revisión vigente solicitando cambios. Nunca se aplica automáticamente y no autoriza el merge por sí sola.
 6. **Estados:** las etiquetas de estado las gestionan los mantenedores. No se permite `approved` junto con `blocked`, `needs-changes` o `needs-review`; ni `needs-review` junto con `needs-changes` o `blocked`.
 7. **Vocabulario cerrado:** las etiquetas que no estén en la lista (por ejemplo las etiquetas por defecto de GitHub que no forman parte del vocabulario) no cuentan como clasificación. El workflow `Labels · Sync` permite sincronizar las 25 etiquetas y, opcionalmente, eliminar las que no pertenezcan al vocabulario.
 
@@ -45,7 +45,7 @@ Este repositorio usa un vocabulario controlado de **25 etiquetas**: 21 de clasif
 | `needs-review` | Pendiente de revisión por un mantenedor. |
 | `needs-changes` | El mantenedor (o el bot, como recomendación) solicita cambios antes de integrar. |
 | `blocked` | Bloqueado por una dependencia, incidencia externa o problema de seguridad. |
-| `approved` | Aprobado por un mantenedor humano. Requiere al menos una revisión humana `APPROVED` vigente y no sustituye la revisión ni el merge. |
+| `approved` | Aprobado por un mantenedor. Requiere al menos una revisión `APPROVED` vigente y no sustituye la revisión ni el merge. |
 
 ## Pares contradictorios (resumen)
 
@@ -74,5 +74,5 @@ El Review Bot sugiere etiquetas de clasificación según los archivos modificado
 1. El PR se abre sin etiquetas (un colaborador externo no puede etiquetar). El Label Gate falla con un mensaje explicativo y el Review Bot publica su análisis y sugerencias.
 2. Un mantenedor revisa el contenido y aplica la etiqueta de clasificación adecuada (y `needs-review` si está pendiente).
 3. Si el bot detecta incoherencias o hay una combinación contradictoria, un mantenedor corrige las etiquetas antes de continuar.
-4. Cuando el mantenedor aprueba la revisión, puede aplicar `approved`; el Label Gate verifica que exista la revisión humana aprobada.
+4. Cuando el mantenedor aprueba la revisión, puede aplicar `approved`; el Label Gate verifica que exista una revisión `APPROVED` real.
 5. Tras el merge (squash), las etiquetas de estado pueden retirarse o dejarse como registro; `needs-changes` o `blocked` deben retirarse cuando dejen de aplicar.

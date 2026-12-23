@@ -6,7 +6,7 @@ version: 2
 #   mano en un PR especifico antes de modificar los POM.
 # - Las actualizaciones menores y parches se agrupan por modulo para reducir
 #   ruido y consumo de CI. Los PRs de Dependabot pasan por Label Gate, Review
-#   Bot, Build & Tests, Security Audit y revision humana.
+#   Bot, Build & Tests, Security Audit y la revision de un mantenedor.
 updates:
   # Maven: proyecto multi-modulo. Dependabot revisa la raiz y cada modulo.
   - package-ecosystem: "maven"

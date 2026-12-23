@@ -5,7 +5,7 @@
  * - Se ejecuta en pull_request_target SIN hacer checkout del codigo del PR.
  * - Analisis determinista: secretos, archivos sensibles, workflows, intencion
  *   y etiquetas. No hay analisis automatico externo: solo reglas propias.
- * - El bot solo recomienda; nunca aprueba merges ni sustituye la revision humana.
+ * - El bot solo recomienda; nunca aprueba merges ni decide por un mantenedor.
  * - Escribe review-result.json para las notificaciones de Discord.
  */
 import fs from 'node:fs';
@@ -33,14 +33,14 @@ function listFindings(items) {
 function renderComment({ verdict, analysis, files, pr, labelEval, suggestions, trusted, isFork }) {
   const lines = [];
   const verdictHeader = {
-    'APPROVED FOR MAINTAINER REVIEW': '### ✅ APPROVED FOR MAINTAINER REVIEW',
-    'NEEDS CHANGES': '### 🛠️ NEEDS CHANGES',
-    'BLOCKED': '### ⛔ BLOCKED',
-    'REVIEW REQUIRED': '### 👀 REVIEW REQUIRED',
+    'Listo para revisión': '### ✅ Listo para revisión',
+    'Faltan cambios': '### 🛠️ Faltan cambios',
+    'Bloqueado': '### ⛔ Bloqueado',
+    'Revisar a mano': '### 👀 Revisar a mano',
   }[verdict];
   lines.push(verdictHeader);
   lines.push('');
-  lines.push('> Resultado automatico del **Stellar Review Bot**. Este bot solo recomienda con reglas deterministas: **no aprueba merges** y la aprobacion final corresponde a un mantenedor humano. La etiqueta `approved` no sustituye la revision humana.');
+  lines.push('> Resultado automatico del **Stellar Review Bot** (reglas deterministas del repositorio). **No aprueba merges ni decide por ti**: la palabra final la tiene un mantenedor. La etiqueta `approved` tampoco sustituye esa revision.');
   lines.push('');
   lines.push(`- **PR:** #${pr.number} · **Autor:** ${codeSpan(pr.user?.login || 'desconocido')} (${escapeMd(pr.author_association || 'NONE')})${isFork ? ' · **Fork**' : ''}`);
   lines.push(`- **Cambios:** ${files.length} archivo(s), +${analysis.stats.additions} / -${analysis.stats.deletions}`);
@@ -58,7 +58,7 @@ function renderComment({ verdict, analysis, files, pr, labelEval, suggestions, t
   const sections = [
     ['⛔ Bloqueantes', analysis.blocking.filter((b) => !String(b.id).startsWith('secret-'))],
     ['🛠️ Cambios necesarios', analysis.needsChanges],
-    ['👀 Requiere revision humana', analysis.review],
+    ['👀 Revisar a mano', analysis.review],
     ['⚠️ Avisos (no bloquean)', analysis.warnings],
   ];
   for (const [title, items] of sections) {
@@ -153,12 +153,12 @@ async function main() {
 
   const analysis = analyzePr({ pr, files, trusted });
   if (filesTruncated) {
-    analysis.review.push({ id: 'files-truncated', message: 'El PR supera los 500 archivos listados por la API; el analisis se limito a los primeros 300. Requiere revision humana.' });
+    analysis.review.push({ id: 'files-truncated', message: 'El PR supera los 500 archivos listados por la API; el analisis se limito a los primeros 300. Conviene revisarlo a mano.' });
   }
   const labelEval = evaluateLabels((pr.labels || []).map((l) => l.name));
 
   const verdict = computeVerdict(analysis);
-  const approved = verdict === 'APPROVED FOR MAINTAINER REVIEW';
+  const approved = verdict === 'Listo para revisión';
   const commentBody = renderComment({
     verdict,
     analysis,
@@ -223,7 +223,7 @@ async function main() {
     '',
     `- PR #${pr.number} por ${pr.user?.login || 'desconocido'} (${pr.author_association || 'NONE'})${isFork ? ' [fork]' : ''}`,
     `- Archivos: ${files.length}, +${analysis.stats.additions}/-${analysis.stats.deletions}`,
-    `- Bloqueantes: ${result.counts.blocking} · Cambios necesarios: ${result.counts.needsChanges} · Revision humana: ${result.counts.review} · Avisos: ${result.counts.warnings}`,
+    `- Bloqueantes: ${result.counts.blocking} · Faltan cambios: ${result.counts.needsChanges} · A revisar: ${result.counts.review} · Avisos: ${result.counts.warnings}`,
   ].join('\n');
   writeStepSummary(summary);
   console.log(`Veredicto: ${verdict}`);
