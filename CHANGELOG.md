@@ -13,6 +13,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - **Auto-merge de dependencias seguras (`Dependabot · Auto-merge`):** fusiona automáticamente los PRs de Dependabot que solo actualizan librerías Maven (`pom.xml`), sin tocar APIs de plataforma/dependencias `system` (BungeeCord, vspigot) y con todo el CI en verde. El resto se deja para revisión manual.
 - **Auditoría OSV de todos los módulos:** `Security · Audit` resuelve las dependencias `compile`/`runtime` de `api`, `proxy` y `spigot` (antes solo `api`) y las consulta contra OSV. Las dependencias `provided`/`system` (suministradas por el contenedor) no se auditan porque no se incluyen en el JAR del plugin.
 - **Prueba de integración del pipeline de mensajes + arnés manual:** `PidginMessagePipelineTest` cubre `onMessage` → construcción del paquete por id → deserialización → despacho al listener (filtra canal/id/payload inválidos). Se añade `INTEGRACION.md` con el paso a paso del entorno real (Redis + BungeeCord/Spigot) y los escenarios a comprobar antes de una release.
+- **Licencia MIT:** el proyecto se distribuye bajo la licencia MIT (archivo `LICENSE`), con badge en el `README`.
 
 ### Pendiente
 

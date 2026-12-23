@@ -2,10 +2,11 @@
 
 [![CI · Build & Tests](https://github.com/HyterServices/Stellar-Monitor/actions/workflows/build.yml/badge.svg)](https://github.com/HyterServices/Stellar-Monitor/actions/workflows/build.yml)
 [![Security · Audit](https://github.com/HyterServices/Stellar-Monitor/actions/workflows/security-audit.yml/badge.svg)](https://github.com/HyterServices/Stellar-Monitor/actions/workflows/security-audit.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Stellar-Monitor es una suite de plugins para redes de Minecraft (proxy **BungeeCord** + servidores **Spigot**) que comparte el estado de la red mediante **Redis Pub/Sub** y caché en Redis. Permite elegir un hub disponible al entrar, mostrar el estado de los servidores al staff, gestionar un modo de mantenimiento global con conteo de reinicio y detectar cambios de whitelist.
 
-> Repositorio privado de **HyterServices**. El proyecto no incluye un archivo `LICENSE`; su uso y distribución se rigen por lo que acuerden los mantenedores de la organización.
+> Repositorio privado de **HyterServices**. Distribuido bajo la licencia [MIT](LICENSE).
 
 ## Módulos
 
