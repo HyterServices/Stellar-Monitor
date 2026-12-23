@@ -63,3 +63,37 @@ Quedan fuera de alcance:
 
 El repositorio es privado y la organización usa el plan **GitHub Free**. Por ello no están disponibles: protección de rama/rulesets, code scanning (CodeQL), dependency graph compare (Dependency Review), secret scanning/push protection y reporte privado de vulnerabilidades. Estas funciones se sustituyen por controles propios (Label Gate, Review Bot, escaneo OSV + secretos, Main Guard) o quedan pendientes de activar cuando la organización disponga de un plan compatible; el script `.github/scripts/apply-branch-protection.mjs` está preparado para aplicar la protección en cuanto sea posible.
 
+### Activar la protección de rama al subir de plan
+
+Cuando la organización tenga un plan compatible (GitHub Pro / Team / Enterprise), la protección de rama del repositorio privado se activa así:
+
+1. **Comprueba el plan.** El endpoint de protección debe dejar de devolver `403 "Upgrade to GitHub Pro or make this repository public"`.
+2. **(Opcional) Previsualiza el payload sin aplicar nada:**
+
+   ```bash
+   DRY_RUN=1 GITHUB_REPOSITORY=HyterServices/Stellar-Monitor \
+     node .github/scripts/apply-branch-protection.mjs
+   ```
+
+3. **Aplica la protección** con un token con permiso de **administración** del repositorio (scope clásico `repo`, o *fine-grained* con **Administration: Read and write**):
+
+   ```bash
+   GITHUB_TOKEN=<TOKEN> GITHUB_REPOSITORY=HyterServices/Stellar-Monitor \
+     node .github/scripts/apply-branch-protection.mjs
+   ```
+
+4. **Qué deja aplicado** (`buildProtectionPayload()`):
+   - *Required status checks* con `strict: true`: `Build & Tests (JDK 17)`, `Compatibilidad Java 8`, `Label Gate`, `Review Bot`, `Security Audit (OSV + Secret Scan)`.
+   - 1 aprobación + revisión de *code owners* + `require_last_push_approval`.
+   - Historial lineal (solo squash), sin *force-push*, sin borrados y con conversación resuelta.
+   - `enforce_admins: false` (los mantenedores pueden seguir fusionando en emergencias).
+5. **Verifica** en *Settings → Branches* o vía API:
+
+   ```bash
+   curl -H "Authorization: Bearer <TOKEN>" \
+     https://api.github.com/repos/HyterServices/Stellar-Monitor/branches/main/protection
+   ```
+
+6. **Aprovecha para activar el resto** de lo que hoy bloquea el plan (ya cubierto por controles propios): code scanning (CodeQL), secret scanning / push protection, dependency graph + Dependency Review y reporte privado de vulnerabilidades, en *Settings → Code security and analysis*.
+
+> Con la protección activa, `Security · Main Guard` pasa de control principal a segunda capa (sigue avisando de pushes directos a `main` no asociados a un PR integrado).
