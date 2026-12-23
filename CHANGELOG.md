@@ -15,6 +15,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - **Prueba de integración del pipeline de mensajes + arnés manual:** `PidginMessagePipelineTest` cubre `onMessage` → construcción del paquete por id → deserialización → despacho al listener (filtra canal/id/payload inválidos). Se añade `INTEGRACION.md` con el paso a paso del entorno real (Redis + BungeeCord/Spigot) y los escenarios a comprobar antes de una release.
 - **Licencia MIT:** el proyecto se distribuye bajo la licencia MIT (archivo `LICENSE`), con badge en el `README`.
 
+### Seguridad
+
+- **Mensajes Pidgin firmados con HMAC-SHA256:** todos los paquetes publicados en el canal Redis `STELLAR` viajan ahora como `id;timestamp;firma;json`. La clave se deriva de la contraseña de Redis (SHA-256) y los mensajes se rechazan si la firma no verifica o si el timestamp queda fuera de la ventana anti-replay de 120 segundos. `PidginPubSub` descarta cualquier mensaje sin firma válida, **incluido el formato antigo `id;json` de la 1.0.0**: quien no conozca la contraseña de Redis ya no puede inyectar comandos de mantenimiento, whitelist ni estados en la red. **Requiere actualizar todos los nodos a la vez** (los nodos 1.0.0 dejarán de recibirse entre sí).
+- **Concurrencia del bus de mensajes:** `listeners`, `idToType` y `typeToId` usan estructuras concurrentes; `proxies` y `servers` de `StellarHandler` pasan a `CopyOnWriteArrayList`; la suscripción Redis corre en un hilo dedicado con reconexión y backoff exponencial (antes ocupaba `ForkJoinPool.commonPool()` y no se recuperaba de una caída de Redis); en Spigot los listeners se despachan en el hilo principal de Bukkit mediante un dispatcher configurable.
+- **Aviso de arranque sin contraseña de Redis:** si `redis.password` (y `REDIS_PASSWORD`) están vacíos, el plugin registra un aviso destacado en el log: Redis sin contraseña deja la mensajería expuesta a cualquier proceso con acceso al servidor.
+- **Logs sin stack traces a consola:** `printStackTrace` sustituidos por el logger del plugin (`PidginPubSub`, `PidginHandler`, `PacketExceptionHandler`, `BungeeUtil`, `StellarConfig`); el log de conexión a hubs del proxy ya no registra el nombre ni la versión del cliente a nivel INFO.
+- **Pruebas:** nuevo `PacketSignerTest` (firma, verificación entre nodos, rechazo por json/timestamp alterados, ventana anti-replay y passwords distintas) y `PidginMessagePipelineTest` ampliado para verificar el rechazo de mensajes sin firma, con firma inválida o fuera de ventana.
+
 ### Pendiente
 
 - Activación de la protección de rama/rulesets y de code scanning cuando el plan de la organización lo permita (ver `SECURITY.md`).

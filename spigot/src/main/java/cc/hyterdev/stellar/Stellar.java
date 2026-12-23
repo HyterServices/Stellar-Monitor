@@ -82,6 +82,12 @@ public class Stellar extends JavaPlugin {
             }
         }
 
+        if (redisPassword == null || redisPassword.isEmpty()) {
+            this.getLogger().warning("Redis is configured without a password: any process able to reach the Redis "
+                    + "server could publish control messages to the network. Set redis.password or the "
+                    + "REDIS_PASSWORD environment variable.");
+        }
+
         this.serverName = this.getConfig().getString("name");
         this.group = ServerGroup.valueOf(this.getConfig().getString("group"));
 
@@ -90,6 +96,16 @@ public class Stellar extends JavaPlugin {
                 redisPort,
                 redisPassword == null || redisPassword.isEmpty() ? null : redisPassword,
                 redisDb);
+
+        // Los listeners tocan la API de Bukkit (estado, tasks, jugadores):
+        // despachamos los paquetes en el hilo principal, no en el de Redis.
+        this.pidginHandler.setPacketDispatcher(task -> {
+            try {
+                this.getServer().getScheduler().runTask(this, task);
+            } catch (Exception e) {
+                task.run();
+            }
+        });
 
         this.pidginHandler.registerPacket(MaintenanceKickPacket.class);
         this.pidginHandler.registerPacket(MaintenanceListPacket.class);
@@ -138,6 +154,7 @@ public class Stellar extends JavaPlugin {
         } catch (RuntimeException e) {
             this.getLogger().warning("Could not publish the offline state on shutdown: " + e.getMessage());
         } finally {
+            this.pidginHandler.shutdown();
             try {
                 this.pidginHandler.getPool().close();
             } catch (RuntimeException e) {
