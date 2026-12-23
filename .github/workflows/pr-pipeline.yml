@@ -1,0 +1,97 @@
+name: PR · Pipeline (workflow_run)
+
+# Pipeline alternativo de revision de PRs.
+#
+# Los workflows pull_request_target originales (PR · Label Gate, PR · Review Bot
+# y Notify · Discord PR) fallan con startup_failure en este repositorio desde su
+# creacion (incidencia de plataforma de GitHub, en gestion con Soporte). Este
+# workflow equivalente se dispara con workflow_run cuando termina el CI del PR:
+# se ejecuta desde la rama por defecto (codigo confiable), sin checkout del
+# codigo del PR, y reutiliza los mismos scripts de revision.
+#
+# Cuando GitHub resuelva el problema con pull_request_target, se pueden reactivar
+# los workflows originales y deshabilitar este (para evitar dobles notificaciones).
+
+on:
+  workflow_run:
+    workflows: ["CI · Build & Tests"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  statuses: write
+
+concurrency:
+  group: pr-pipeline-${{ github.event.workflow_run.pull_requests[0].number }}
+  cancel-in-progress: true
+
+jobs:
+  pipeline:
+    name: Label Gate + Review Bot
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.pull_requests[0] != null }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # workflow_run siempre toma el workflow de la rama por defecto: codigo confiable.
+      - name: Checkout de scripts confiables (rama por defecto)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+
+      - name: Sinteizar evento pull_request desde workflow_run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/synthesize-pr-event.mjs
+
+      - name: Notificar PR a Discord
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node .github/scripts/notify-pr.mjs
+
+      - name: Validar etiquetas del PR (Label Gate)
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/label-gate.mjs
+
+      - name: Analizar PR (Review Bot)
+        id: review
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEW_RESULT_PATH: review-result.json
+        run: node .github/scripts/pr-review.mjs
+
+      - name: Notificar resultado a Discord
+        if: always() && hashFiles('review-result.json') != ''
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REVIEW_RESULT_PATH: review-result.json
+        run: node .github/scripts/notify-review.mjs
+
+      - name: Guardar resultado del analisis
+        if: always() && hashFiles('review-result.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: review-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: review-result.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Fallar el check si el veredicto no es aprobado
+        if: steps.review.outcome != 'success'
+        run: |
+          echo "El Review Bot no marco el PR como Listo para revision (ver comentario del PR y review-result.json)."
+          exit 1
