@@ -77,6 +77,16 @@ updates:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-major"
+      # APIs de plataforma con JAR local (scope system): se actualizan
+      # reemplazando el JAR en proxy/lib/, nunca con un bump de pom. Dependabot
+      # no debe proponerlas: en semver "1.12 -> 1.21" parece minor (el major
+      # sigue siendo 1) pero cambia el objetivo de Minecraft/Java y rompe la
+      # coherencia entre <version> y <systemPath>.
+      - dependency-name: "net.md-5:bungeecord-api"
+      - dependency-name: "net.md-5:bungeecord-chat"
+      - dependency-name: "net.md-5:bungeecord-config"
+      - dependency-name: "net.md-5:bungeecord-event"
+      - dependency-name: "net.md-5:bungeecord-protocol"
 
   - package-ecosystem: "maven"
     directory: "/spigot"
@@ -100,6 +110,9 @@ updates:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-major"
+      # JAR local de Spigot (scope system): se actualiza reemplazando
+      # spigot/lib/vspigot-server.jar, nunca con un bump de pom.
+      - dependency-name: "net.valorhcf:vspigot-server"
 
   # GitHub Actions: las actualizaciones mantienen los SHA completos fijados.
   - package-ecosystem: "github-actions"
