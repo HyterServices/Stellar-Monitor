@@ -128,8 +128,8 @@ Las contribuciones externas se realizan mediante **Fork + Pull Request** hacia `
 
 El repositorio automatiza el triage con:
 
-- **Label Gate:** exige al menos una etiqueta de clasificación válida, detecta combinaciones contradictorias y valida que `approved` cuente con una revisión humana aprobada.
-- **Review Bot:** análisis determinista de seguridad y coherencia (secretos, archivos sensibles, workflows, intención frente a diff, etiquetas) con reglas propias del repositorio. El bot **solo recomienda**; nunca aprueba merges ni sustituye la revisión humana.
+- **Label Gate:** exige al menos una etiqueta de clasificación válida, detecta combinaciones contradictorias y valida que `approved` cuente con una aprobación real de un mantenedor.
+- **Review Bot:** análisis determinista de seguridad y coherencia (secretos, archivos sensibles, workflows, intención frente a diff, etiquetas) con reglas propias del repositorio. El bot **solo recomienda**; nunca aprueba merges ni decide por un mantenedor.
 - **CI:** compilación y pruebas Maven en cada PR y push a `main`; auditoría de seguridad (OSV + escaneo de secretos).
 - **Notificaciones Discord:** dos canales separados. El de **cambios** (apertura/actualización de PR, revisiones, resultados del Review Bot, releases y PR integrado) y el de **operación** (resultados de CI y auditoría, errores de compilación, alertas de seguridad y un **changelog verificado** por cada integración en `main`: qué cambió y qué probar para confirmarlo).
 

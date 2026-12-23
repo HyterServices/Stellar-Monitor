@@ -250,27 +250,27 @@ const docsOnlyFiles = [
   { filename: 'README.md', status: 'modified', additions: 5, deletions: 1, changes: 6, patch: '@@ -1,2 +1,4 @@\n # Stellar\n+Documentacion nueva\n+Mas documentacion' },
 ];
 
-await test('analyzePr: PR de documentacion bien descrito y etiquetado es APPROVED FOR MAINTAINER REVIEW', () => {
+await test('analyzePr: PR de documentacion bien descrito y etiquetado es Listo para revisión', () => {
   const analysis = analyzePr({ pr: makePr(), files: docsOnlyFiles, trusted: false });
   assert.equal(analysis.blocking.length, 0);
   assert.equal(analysis.needsChanges.length, 0);
   assert.equal(analysis.review.length, 0);
-  assert.equal(computeVerdict(analysis), 'APPROVED FOR MAINTAINER REVIEW');
+  assert.equal(computeVerdict(analysis), 'Listo para revisión');
 });
 
-await test('analyzePr: PR sin descripcion util es NEEDS CHANGES', () => {
+await test('analyzePr: PR sin descripcion util es Faltan cambios', () => {
   const pr = makePr({ body: '<!-- plantilla -->\n## Resumen\n- [x] He leido CONTRIBUTING.md' });
   const analysis = analyzePr({ pr, files: docsOnlyFiles, trusted: false });
   assert.ok(analysis.needsChanges.some((n) => n.id === 'description-missing'));
-  assert.equal(computeVerdict(analysis), 'NEEDS CHANGES');
+  assert.equal(computeVerdict(analysis), 'Faltan cambios');
 });
 
-await test('analyzePr: PR vacio es NEEDS CHANGES', () => {
+await test('analyzePr: PR vacio es Faltan cambios', () => {
   const analysis = analyzePr({ pr: makePr(), files: [], trusted: false });
   assert.ok(analysis.needsChanges.some((n) => n.id === 'empty-pr'));
 });
 
-await test('analyzePr: secreto en el diff es BLOCKED y no expone el valor', () => {
+await test('analyzePr: secreto en el diff es Bloqueado y no expone el valor', () => {
   const files = [{
     filename: 'api/src/main/java/X.java',
     status: 'modified', additions: 1, deletions: 0, changes: 1,
@@ -280,7 +280,7 @@ await test('analyzePr: secreto en el diff es BLOCKED y no expone el valor', () =
   const analysis = analyzePr({ pr, files, trusted: true });
   assert.equal(analysis.securityFindings.length, 1);
   assert.ok(analysis.blocking.some((b) => b.id === 'secret-github-pat'));
-  assert.equal(computeVerdict(analysis), 'BLOCKED');
+  assert.equal(computeVerdict(analysis), 'Bloqueado');
   assert.ok(!JSON.stringify(analysis).includes(fakeGithubToken));
 });
 
@@ -319,14 +319,14 @@ await test('analyzePr: intencion "solo documentacion" con cambios de codigo requ
   });
   const analysis = analyzePr({ pr, files, trusted: false });
   assert.ok(analysis.review.some((r) => r.id === 'intent-mismatch-docs'));
-  assert.equal(computeVerdict(analysis), 'REVIEW REQUIRED');
+  assert.equal(computeVerdict(analysis), 'Revisar a mano');
 });
 
 await test('analyzePr: etiquetas incoherentes con las rutas modificadas generan revision', () => {
   const pr = makePr({ labels: [{ name: 'fix' }], body: 'Se corrige la documentacion de configuracion y comandos para aclarar el uso de Redis.' });
   const analysis = analyzePr({ pr, files: docsOnlyFiles, trusted: false });
   assert.ok(analysis.review.some((r) => r.id === 'label-coherence'));
-  assert.equal(computeVerdict(analysis), 'REVIEW REQUIRED');
+  assert.equal(computeVerdict(analysis), 'Revisar a mano');
 });
 
 await test('isTrustedAuthor: miembros/colaboradores y Dependabot interno son confiables; forks no', () => {
@@ -409,18 +409,18 @@ await test('notify-pr genera embeds para opened, synchronize, review_requested y
 
 await test('notify-review genera embeds para los cuatro veredictos', () => {
   const base = {
-    verdict: 'APPROVED FOR MAINTAINER REVIEW',
+    verdict: 'Listo para revisión',
     runUrl: 'https://github.com/HyterServices/Stellar-Monitor/actions/runs/1',
     pr: { number: 5, title: 'Docs', url: 'https://github.com/HyterServices/Stellar-Monitor/pull/5', author: 'externo', authorAssociation: 'NONE', isFork: true, labels: ['documentation'], additions: 2, deletions: 1, changedFiles: 1 },
     counts: { blocking: 0, needsChanges: 0, review: 0, warnings: 0, securityFindings: 0 },
     blocking: [], needsChanges: [], review: [], warnings: [],
   };
-  assert.match(buildReviewEmbed(base).title, /Listo para revision humana/);
-  assert.match(buildReviewEmbed({ ...base, verdict: 'NEEDS CHANGES', needsChanges: [{ message: 'falta descripcion' }] }).title, /Cambios necesarios/);
-  const blocked = buildReviewEmbed({ ...base, verdict: 'BLOCKED', blocking: [{ message: 'posible secreto' }], counts: { ...base.counts, blocking: 1, securityFindings: 1 } });
-  assert.match(blocked.title, /bloqueado/);
+  assert.match(buildReviewEmbed(base).title, /Listo para revision/);
+  assert.match(buildReviewEmbed({ ...base, verdict: 'Faltan cambios', needsChanges: [{ message: 'falta descripcion' }] }).title, /Faltan cambios/);
+  const blocked = buildReviewEmbed({ ...base, verdict: 'Bloqueado', blocking: [{ message: 'posible secreto' }], counts: { ...base.counts, blocking: 1, securityFindings: 1 } });
+  assert.match(blocked.title, /Bloqueado/);
   assert.ok(blocked.fields.some((f) => f.name.includes('Seguridad')));
-  assert.match(buildReviewEmbed({ ...base, verdict: 'REVIEW REQUIRED', review: [{ message: 'revisar' }] }).title, /Revision humana requerida/);
+  assert.match(buildReviewEmbed({ ...base, verdict: 'Revisar a mano', review: [{ message: 'revisar' }] }).title, /Revisar a mano/);
 });
 
 await test('notify-ci genera embeds de exito/fallo/seguridad e ignora eventos no vigilados', async () => {
@@ -601,7 +601,7 @@ await test('parseMavenDeps filtra scopes runtime/compile, jar y versiones unknow
   ]);
 });
 
-await test('apply-branch-protection define checks requeridos y revision humana', () => {
+await test('apply-branch-protection define checks requeridos y aprobacion de un mantenedor', () => {
   const payload = buildProtectionPayload();
   assert.equal(payload.required_status_checks.strict, true);
   assert.deepEqual(payload.required_status_checks.contexts, REQUIRED_CHECKS);

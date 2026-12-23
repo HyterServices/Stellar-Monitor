@@ -24,7 +24,7 @@ export const STATE_LABELS = labelCatalog.filter((l) => l.type === 'state').map((
 
 /**
  * Pares de etiquetas contradictorias. Si un PR las tiene a la vez, se exige
- * revision humana y el Label Gate falla.
+ * la revision de un mantenedor y el Label Gate falla.
  */
 export const CONFLICTING_PAIRS = [
   // Familias de bug frente a nueva funcionalidad.
@@ -95,7 +95,7 @@ export function evaluateLabels(labelNames) {
     errors.push('El PR no tiene ninguna etiqueta de clasificacion valida (las etiquetas de estado no cuentan).');
   }
   if (conflicts.length > 0) {
-    errors.push('Hay etiquetas contradictorias; se requiere revision humana para corregirlas.');
+    errors.push('Hay etiquetas contradictorias; hay que corregirlas a mano.');
   }
   if (classification.includes('duplicate') && classification.length > 1) {
     // Ya cubierto por CONFLICTING_PAIRS; se mantiene por claridad defensiva.
@@ -196,7 +196,7 @@ export function suggestLabels(files) {
 
 /**
  * Comprueba coherencia entre etiquetas y archivos modificados.
- * Devuelve avisos y errores de coherencia (los errores exigen revision humana).
+ * Devuelve avisos y errores de coherencia (los errores exigen que lo revise un mantenedor).
  */
 export function checkCoherence(files, labelNames) {
   const list = (files || []).map((f) => (typeof f === 'string' ? f : f.filename));

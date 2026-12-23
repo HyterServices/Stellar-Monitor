@@ -2,7 +2,7 @@
 /**
  * Label Gate: valida que cada PR tenga al menos una etiqueta de clasificacion
  * valida, que no haya etiquetas contradictorias y que la etiqueta `approved`
- * vaya acompanada de una revision humana aprobada.
+ * vaya acompanada de una aprobacion real de un mantenedor.
  *
  * Se ejecuta en pull_request_target sin checkout del codigo del PR.
  */
@@ -49,10 +49,10 @@ export async function run() {
       const changesRequestedBy = reviews.filter((r) => r.state === 'CHANGES_REQUESTED').map((r) => r.login);
       humanApproval = { checked: true, approvedBy, changesRequestedBy };
       if (approvedBy.length === 0) {
-        errors.push('La etiqueta `approved` exige al menos una revision humana aprobada de otro usuario. La aprobacion automatica o del autor no cuenta.');
+        errors.push('La etiqueta `approved` exige al menos una aprobacion real de otro usuario (no del autor ni automatica).');
       }
       if (changesRequestedBy.length > 0) {
-        errors.push(`Existe una revision humana solicitando cambios (${changesRequestedBy.join(', ')}); la etiqueta \`approved\` no es valida.`);
+        errors.push(`Hay una revision pidiendo cambios (${changesRequestedBy.join(', ')}); la etiqueta \`approved\` no es valida.`);
       }
     }
   }
@@ -72,9 +72,9 @@ export async function run() {
     lines.push(`- Clasificacion: ${evaluation.classification.map(codeSpan).join(', ')}`);
     if (evaluation.state.length > 0) lines.push(`- Estado: ${evaluation.state.map(codeSpan).join(', ')}`);
     if (evaluation.unknown.length > 0) lines.push(`- Etiquetas fuera del vocabulario (no cuentan): ${evaluation.unknown.map(codeSpan).join(', ')}`);
-    if (humanApproval) lines.push(`- Revision humana aprobada por: ${humanApproval.approvedBy.join(', ')}`);
+    if (humanApproval) lines.push(`- Aprobado por: ${humanApproval.approvedBy.join(', ')}`);
     lines.push('');
-    lines.push('Las etiquetas son coherentes con la politica del repositorio. Esto no sustituye la revision humana.');
+    lines.push('Las etiquetas son coherentes con la politica del repositorio. Esto no sustituye que lo revise un mantenedor.');
   } else {
     lines.push('### Label Gate: no superado');
     lines.push('');
@@ -95,7 +95,7 @@ export async function run() {
     lines.push(`Clasificacion valida: ${CLASSIFICATION_LABELS.map(codeSpan).join(', ')}.`);
     lines.push(`Estado (no cuenta como clasificacion): ${STATE_LABELS.map(codeSpan).join(', ')}.`);
     lines.push('');
-    lines.push('Si hay etiquetas contradictorias, se requiere revision humana antes de continuar.');
+    lines.push('Si hay etiquetas contradictorias, hay que corregirlas antes de continuar.');
   }
 
   await upsertStickyComment(ctx, pr.number, MARKER, lines.join('\n'));
