@@ -146,4 +146,4 @@ Las releases solo pueden publicarse desde `main` mediante el workflow manual `Re
 
 ## Soporte
 
-Consulta [`SUPPORT.md`](SUPPORT.md).
+Soporte por **Discord**: [discord.gg/tWm4rdkDhX](https://discord.gg/tWm4rdkDhX) — nuestro canal oficial de ayuda. Más detalles en [`SUPPORT.md`](SUPPORT.md).
