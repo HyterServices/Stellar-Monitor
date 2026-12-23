@@ -83,3 +83,38 @@ jobs:
 
       - name: Ejecutar autopruebas de scripts
         run: node .github/scripts/selftest.mjs
+
+  java8-compat:
+    name: Compatibilidad Java 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar JDK 8
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+
+      # Ejecuta las pruebas sobre una JVM Java 8 real. Si una dependencia trae
+      # bytecode Java 9+ (class file major > 52), la JVM 8 no puede cargarla y
+      # las pruebas fallan con UnsupportedClassVersionError. Esto cierra el hueco
+      # de que el job JDK 17 (con --release 8) no detecte dependencias incompatibles.
+      - name: Ejecutar pruebas en Java 8
+        run: mvn -B -ntp test
+
+      - name: Confirmar que el JDK usado es Java 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          first_line="$(java -version 2>&1 | head -n1)"
+          echo "java -version: $first_line"
+          case "$first_line" in
+            *'"1.8'*|*'"8.'*) echo "JDK 8 confirmado." ;;
+            *) echo "::error::Se esperaba Java 8 pero se obtiene: $first_line"; exit 1 ;;
+          esac

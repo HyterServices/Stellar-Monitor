@@ -10,8 +10,8 @@
  *  - Ningun diff toca APIs de plataforma o dependencias `system` (BungeeCord,
  *    vspigot, net.md-5, net.valorhcf, systemPath): esas se actualizan
  *    reemplazando el JAR en lib/, nunca con un bump de pom.
- *  - Los checks obligatorios (Build & Tests, Security Audit, Scripts Self-Test)
- *    estan en success y no hay ningún check fallido.
+ *  - Los checks obligatorios (Build & Tests JDK 17, Compatibilidad Java 8,
+ *    Security Audit, Scripts Self-Test) estan en success y no hay check fallido.
  *  - Los estados stellar/review y stellar/label-gate estan en success.
  *
  * Lo que no cumpla todo se deja intacto para revision manual.
@@ -20,7 +20,7 @@
 import { repoContext, githubApi, paginate } from './lib/github.mjs';
 
 export const PLATFORM_PATCH_PATTERN = /bungeecord|vspigot|net\.md-5|net\.valorhcf|systemPath|<scope>\s*system\s*<\/scope>/i;
-export const REQUIRED_CHECKS = ['Build & Tests (JDK 17)', 'Security Audit (OSV + Secret Scan)', 'Scripts Self-Test'];
+export const REQUIRED_CHECKS = ['Build & Tests (JDK 17)', 'Compatibilidad Java 8', 'Security Audit (OSV + Secret Scan)', 'Scripts Self-Test'];
 export const REQUIRED_STATUSES = ['stellar/review', 'stellar/label-gate'];
 
 /** Devuelve el check-run mas reciente por nombre (soporta re-ejecuciones). */
