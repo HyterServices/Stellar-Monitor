@@ -1,0 +1,22 @@
+# Estilo consistente entre editores/IDEs (https://editorconfig.org).
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Java y POMs: sangría de 4 espacios.
+[*.{java,xml}]
+indent_style = space
+indent_size = 4
+
+# YAML, JSON y scripts Node: sangría de 2 espacios.
+[*.{yml,yaml,json,mjs}]
+indent_style = space
+indent_size = 2
+
+# En Markdown los dos espacios finales son salto de línea: no recortar.
+[*.md]
+trim_trailing_whitespace = false
