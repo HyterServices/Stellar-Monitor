@@ -3,6 +3,9 @@ group: "HUB"
 redis:
   host: "localhost"
   port: 6379
+  # Contraseña de Redis. También deriva la clave HMAC-SHA256 con la que se firman
+  # los mensajes entre nodos: todos los nodos de la red deben compartir la misma
+  # contraseña. Recomendado: una contraseña fuerte o la variable REDIS_PASSWORD.
   password: ""
   db: 15
 maintenance:

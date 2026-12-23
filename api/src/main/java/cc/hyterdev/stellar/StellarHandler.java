@@ -54,8 +54,10 @@ public class StellarHandler {
 
     public StellarHandler(JedisPool pool) {
         this.pool = pool;
-        this.proxies = new ArrayList<>();
-        this.servers = new ArrayList<>();
+        // Listas concurrentes: las toca el hilo principal en load() y el hilo
+        // de Redis en los listeners de actualizacion de proxies/servidores.
+        this.proxies = new CopyOnWriteArrayList<>();
+        this.servers = new CopyOnWriteArrayList<>();
         this.maintenanceList = new CopyOnWriteArrayList<>();
         this.maintenanceRanks = new CopyOnWriteArrayList<>();
 

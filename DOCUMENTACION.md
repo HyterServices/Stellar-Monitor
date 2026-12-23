@@ -24,8 +24,10 @@ Son tres módulos Maven:
 Usamos Redis para dos cosas:
 
 1. **Pub/Sub**: el canal se llama `STELLAR`. Los paquetes viajan como
-   `id;json`. Cada nodo se suscribe al arrancar y escucha los paquetes de los
-   demás, incluidos los suyos.
+   `id;timestamp;firma;json`, firmados con HMAC-SHA256 (la clave deriva de la
+   contraseña de Redis) y con ventana anti-replay de 120 segundos: los mensajes
+   sin firma válida se descartan. Cada nodo se suscribe al arrancar y escucha
+   los paquetes de los demás, incluidos los suyos.
 2. **Caché**: hash con clave `stellar:proxy-cache:<nombre>` y
    `stellar:server-cache:<nombre>`. Les pusimos `expire` de 10 segundos. Como el
    heartbeat va cada 3 segundos, un servidor que muere se cae de la caché.
@@ -34,8 +36,9 @@ Usamos Redis para dos cosas:
    `stellar:knownPlayers` para el estado, las excepciones de rango y los UUID
    de jugadores vistos previamente.
 
-El hilo que escucha Redis es el de Jedis. Por eso los mensajes a jugadores los
-mandamos siempre por el scheduler del proxy o por el hilo principal de Bukkit.
+El hilo que escucha Redis es un hilo dedicado con reconexión y backoff
+(exclusivo de Pidgin). Por eso en Spigot despachamos los listeners en el hilo
+principal de Bukkit y los mensajes a jugadores del proxy van por el scheduler.
 
 ---
 
@@ -81,11 +84,14 @@ de proxies y servidores. De ahí sacamos:
 
 Es el sistema de paquetes:
 
-- `PidginHandler`: crea el `JedisPool`, abre la suscripción, publica con
-  `sendPacket()`, crea paquetes con `buildPacket(id)` y registra paquetes y
-  listeners por reflexión.
-- `PidginPubSub.onMessage()`: parte el mensaje por `;`, arma el paquete, lo
-  deserializa y llama a los métodos con `@IncomingPacketHandler`.
+- `PidginHandler`: crea el `JedisPool`, abre la suscripción (hilo dedicado con
+  reconexión), publica con `sendPacket()` firmando cada mensaje, crea paquetes
+  con `buildPacket(id)` y registra paquetes y listeners por reflexión.
+- `PacketSigner`: firma y verifica los mensajes con HMAC-SHA256; la clave deriva
+  de la contraseña de Redis y hay ventana anti-replay de 120 segundos.
+- `PidginPubSub.onMessage()`: verifica la firma del mensaje `id;timestamp;firma;json`,
+  arma el paquete, lo deserializa y llama a los métodos con
+  `@IncomingPacketHandler` (despachados por el dispatcher del handler).
 - `Packet`: interfaz con `id()`, `serialize()` y `deserialize()`.
 - `PacketListener` / `PacketListenerData`: guardamos el método, la instancia y la
   clase del paquete que le interesa.
