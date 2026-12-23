@@ -71,7 +71,7 @@ mvn -B -ntp test
 ls -lh api/target/stellar-api-*.jar proxy/target/stellar-proxy-*.jar spigot/target/stellar-spigot-*.jar
 ```
 
-Si tu cambio toca `spigot` o `proxy`, pruébalo también en un entorno de pruebas con Redis y los plugins cargados antes de solicitar revisión.
+Si tu cambio toca `spigot` o `proxy`, pruébalo también en un entorno de pruebas con Redis y los plugins cargados antes de solicitar revisión. El paso a paso de ese entorno real (Redis + BungeeCord/Spigot) y los escenarios a comprobar están en [`INTEGRACION.md`](INTEGRACION.md).
 
 ## 6. Releases (solo mantenedores)
 
