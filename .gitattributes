@@ -1,0 +1,15 @@
+# Finales de línea consistentes entre sistemas operativos:
+# el repositorio guarda LF y el checkout también usa LF.
+* text=auto eol=lf
+
+# Binarios: Git no los normaliza ni los trata como texto.
+*.jar binary
+*.class binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
