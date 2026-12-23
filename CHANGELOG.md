@@ -9,6 +9,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Añadido
 
 - **Changelog verificado en Discord:** cuando un push a `main` supera `CI · Build & Tests`, el workflow `Notify · Discord Changelog` publica en el canal de operación un resumen del PR integrado (qué cambió, categoría según etiquetas, módulos afectados) junto con una sección "🧪 Qué probar" para confirmar el cambio. El contenido del PR se limpia, se trunca y se descarta si contiene patrones que parecen secretos.
+- **Auto-merge de dependencias seguras (`Dependabot · Auto-merge`):** fusiona automáticamente los PRs de Dependabot que solo actualizan librerías Maven (`pom.xml`), sin tocar APIs de plataforma/dependencias `system` (BungeeCord, vspigot) y con todo el CI en verde. El resto se deja para revisión manual.
 
 ### Pendiente
 
