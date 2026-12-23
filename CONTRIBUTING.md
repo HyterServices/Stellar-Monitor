@@ -35,8 +35,8 @@ Al participar aceptas el [Código de Conducta](CODE_OF_CONDUCT.md). Para reporta
 1. **Descripción:** rellena la plantilla con el resumen, la motivación, el tipo de cambio, cómo lo probaste y la checklist. El Review Bot exige al menos 40 caracteres útiles de descripción.
 2. **Etiquetas:** cada PR debe tener **al menos una etiqueta de clasificación válida**. Los colaboradores externos no tienen permiso para etiquetar, por lo que un mantenedor las aplicará durante el triage. Si quieres orientar el triage, indica en la descripción qué etiquetas crees que corresponden.
    - Las **etiquetas de estado** (`needs-review`, `needs-changes`, `blocked`, `approved`) **no cuentan** como clasificación.
-   - Las combinaciones **contradictorias** (por ejemplo `bug` + `feature`, o `approved` + `needs-changes`) hacen fallar el Label Gate y requieren revisión humana para corregirlas.
-   - La etiqueta `approved` solo es válida si existe al menos una revisión humana `APPROVED` de otra persona; nunca sustituye la revisión humana ni autoriza el merge.
+   - Las combinaciones **contradictorias** (por ejemplo `bug` + `feature`, o `approved` + `needs-changes`) hacen fallar el Label Gate y hay que corregirllas a mano.
+   - La etiqueta `approved` solo es válida si existe al menos una revisión `APPROVED` real de otra persona; nunca sustituye que lo revise un mantenedor ni autoriza el merge.
    - Catálogo completo y reglas: [`.github/LABELS.md`](.github/LABELS.md).
 3. **Validaciones automáticas:** se ejecutan en cada apertura, actualización o cambio de etiquetas:
    - **Label Gate** (`PR · Label Gate`): coherencia de etiquetas.
@@ -44,11 +44,11 @@ Al participar aceptas el [Código de Conducta](CODE_OF_CONDUCT.md). Para reporta
    - **CI · Build & Tests:** `mvn clean verify` y verificación de artefactos.
    - **Security · Audit:** OSV sobre dependencias Maven de runtime/compile + escaneo de secretos.
 4. **Estados del Review Bot:** el bot publica un comentario fijo (se actualiza, no se duplica) y un estado de commit `stellar/review`:
-   - `APPROVED FOR MAINTAINER REVIEW`: sin hallazgos automáticos. **No es una aprobación**; requiere revisión y merge de un mantenedor.
-   - `NEEDS CHANGES`: falta descripción, el diff está vacío o hay cambios solicitados. Corrige y actualiza el PR.
-   - `BLOCKED`: secretos, archivos sensibles/binarios, workflow manipulados o problemas equivalentes. Requiere atención inmediata.
-   - `REVIEW REQUIRED`: hay puntos que un humano debe evaluar (patrones riesgosos, incoherencias, PR grande, etc.).
-5. **Revisión humana:** un mantenedor revisa el código, puede solicitar cambios (`Request changes`) o aprobar (`Approve`). Los mantenedores aplican `needs-review`, `needs-changes`, `blocked` o `approved` según corresponda. La aprobación automática no existe.
+   - `Listo para revisión`: sin problemas detectados. **No es una aprobación**; la decide un mantenedor al revisarlo antes del merge.
+   - `Faltan cambios`: falta descripción, el diff está vacío o hay cambios solicitados. Corrige y actualiza el PR.
+   - `Bloqueado`: secretos, archivos sensibles/binarios, workflow manipulados o problemas equivalentes. Hay que resolverlo ya.
+   - `Revisar a mano`: hay puntos que un mantenedor debe evaluar (patrones riesgosos, incoherencias, PR grande, etc.).
+5. **Revisión:** un mantenedor revisa el código, puede solicitar cambios (`Request changes`) o aprobar (`Approve`). Los mantenedores aplican `needs-review`, `needs-changes`, `blocked` o `approved` según corresponda. La aprobación automática no existe.
 6. **Integración:** cuando el PR está aprobado por un mantenedor, las validaciones pasan y las etiquetas son correctas, un mantenedor lo fusiona con **squash**. La rama se elimina automáticamente. La integración se notifica en Discord: el canal de cambios recibe el aviso del PR integrado y, cuando el push a `main` supera el CI, el canal de operación recibe un **changelog verificado** (qué cambió y qué probar para confirmarlo).
 
 ### Qué revisa el Review Bot
@@ -82,7 +82,7 @@ Si tu cambio toca `spigot` o `proxy`, pruébalo también en un entorno de prueba
   3. Integra el cambio en `main` mediante un PR y espera a que el CI esté en verde.
 - El workflow valida rama, versión SemVer, coincidencia con `pom.xml`, existencia de la sección en `CHANGELOG.md`, que el tag `vX.Y.Z` no exista, compila y prueba, crea el tag anotado, publica la GitHub Release con los tres JAR adjuntos y notifica a Discord.
 - No se admite republicar una versión o tag existentes; para corregir una release publicada se debe publicar una versión nueva.
-- Las etiquetas de estado no sustituyen la revisión: un PR puede tener `approved` y aun así requerir la aprobación humana registrada en GitHub.
+- Las etiquetas de estado no sustituyen la revisión: un PR puede tener `approved` y aun así requerir que un mantenedor lo apruebe con una revisión registrada en GitHub.
 
 ## 7. Seguridad de la cadena de suministro
 

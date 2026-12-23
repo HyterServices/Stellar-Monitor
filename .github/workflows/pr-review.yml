@@ -71,5 +71,5 @@ jobs:
       - name: Fallar el check si el veredicto no es aprobado
         if: steps.review.outcome != 'success'
         run: |
-          echo "El Review Bot no marco el PR como APPROVED FOR MAINTAINER REVIEW (ver comentario del PR y review-result.json)."
+          echo "El Review Bot no marco el PR como Listo para revision (ver comentario del PR y review-result.json)."
           exit 1

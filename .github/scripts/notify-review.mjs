@@ -20,29 +20,29 @@ export function buildReviewEmbed(result) {
     { name: 'Autor', value: `${pr.author} (${pr.authorAssociation})${pr.isFork ? ' · fork' : ''}`, inline: true },
     { name: 'Cambios', value: `${pr.changedFiles} archivo(s)\n+${pr.additions} / -${pr.deletions}`, inline: true },
     { name: 'Etiquetas', value: pr.labels.length ? pr.labels.map((l) => `\`${l}\``).join(', ').slice(0, 1024) : 'Sin etiquetas', inline: false },
-    { name: 'Hallazgos', value: `Bloqueantes: **${result.counts.blocking}** · Cambios necesarios: **${result.counts.needsChanges}** · Revision humana: **${result.counts.review}** · Avisos: **${result.counts.warnings}**`, inline: false },
+    { name: 'Hallazgos', value: `Bloqueantes: **${result.counts.blocking}** · Faltan cambios: **${result.counts.needsChanges}** · A revisar: **${result.counts.review}** · Avisos: **${result.counts.warnings}**`, inline: false },
   ];
   fields.push({ name: 'Ejecucion', value: `[Ver registro](${result.runUrl})`, inline: true });
 
   let title;
   let color;
   let description;
-  if (result.verdict === 'APPROVED FOR MAINTAINER REVIEW') {
-    title = `Listo para revision humana · PR #${pr.number}`;
+  if (result.verdict === 'Listo para revisión') {
+    title = `Listo para revision · PR #${pr.number}`;
     color = COLORS.success;
-    description = `El Review Bot no encontro problemas deterministas en **${pr.title.slice(0, 180)}**. Esto **no es una aprobacion**: un mantenedor humano debe revisar y aprobar antes del merge.`;
-  } else if (result.verdict === 'NEEDS CHANGES') {
-    title = `Cambios necesarios · PR #${pr.number}`;
+    description = `El Review Bot no encontro problemas en **${pr.title.slice(0, 180)}**. Ojo: **no es una aprobacion** — la decide un mantenedor al revisarlo antes del merge.`;
+  } else if (result.verdict === 'Faltan cambios') {
+    title = `Faltan cambios · PR #${pr.number}`;
     color = COLORS.warning;
-    description = `El Review Bot solicita cambios antes de continuar:\n${firstMessages(result.needsChanges)}`;
-  } else if (result.verdict === 'BLOCKED') {
-    title = `PR bloqueado · posible problema de seguridad · PR #${pr.number}`;
+    description = `Hay que arreglar esto antes de continuar:\n${firstMessages(result.needsChanges)}`;
+  } else if (result.verdict === 'Bloqueado') {
+    title = `Bloqueado · posible problema de seguridad · PR #${pr.number}`;
     color = COLORS.security;
-    description = `Se detectaron problemas bloqueantes que requieren atencion inmediata:\n${firstMessages([...result.blocking])}`;
+    description = `Se detectaron problemas graves que hay que resolver ya:\n${firstMessages([...result.blocking])}`;
   } else {
-    title = `Revision humana requerida · PR #${pr.number}`;
+    title = `Revisar a mano · PR #${pr.number}`;
     color = COLORS.warning;
-    description = `El Review Bot no puede aprobar automaticamente este PR; requiere revision humana:\n${firstMessages(result.review)}`;
+    description = `El bot no decide por este PR; hay puntos que un mantenedor debe mirar:\n${firstMessages(result.review)}`;
   }
   if (result.counts.securityFindings > 0) {
     fields.push({ name: '🚨 Seguridad', value: `Posible secreto detectado en el diff (${result.counts.securityFindings} coincidencia(s)). Valores ocultos; revisa el comentario del PR.`, inline: false });

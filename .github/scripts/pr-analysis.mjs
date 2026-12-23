@@ -173,7 +173,7 @@ export function scanWorkflowChanges(file, patch) {
         id: 'workflow-pull-request-target',
         file,
         line: lineNumber,
-        message: 'El PR anade o modifica un workflow con `pull_request_target`; requiere revision humana cuidadosa para no exponer secretos a codigo no confiable.',
+        message: 'El PR anade o modifica un workflow con `pull_request_target`; conviene revisarlo con cuidado para no exponer secretos a codigo no confiable.',
       });
     }
     if (/\bwrite-all\b/.test(text) && !/permissions/.test(text)) {
@@ -185,7 +185,7 @@ export function scanWorkflowChanges(file, patch) {
 
 const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 // Dependabot abre PRs internos (misma rama del repositorio) para actualizar dependencias y SHA de actions.
-// Sus cambios pasan por el analisis de workflows (acciones sin fijar, write-all, secretos) y por revision humana.
+// Sus cambios pasan por el analisis de workflows (acciones sin fijar, write-all, secretos) y por la revision de un mantenedor.
 const TRUSTED_BOTS = new Set(['dependabot[bot]']);
 
 export function isTrustedAuthor(pr) {
@@ -239,7 +239,7 @@ export function analyzeSensitiveFiles(files, trusted) {
         warnings.push({
           id: 'maintainer-sensitive-file',
           file: name,
-          message: 'Modifica un archivo de automatizacion/configuracion sensible; requiere revision humana cuidadosa.',
+          message: 'Modifica un archivo de automatizacion/configuracion sensible; conviene revisarlo con cuidado.',
         });
       }
     }
@@ -294,7 +294,7 @@ export function analyzePr({ pr, files, trusted }) {
     const patch = String(file.patch);
     scannedChars += patch.length;
     if (scannedChars > 2_000_000) {
-      warnings.push({ id: 'diff-truncated', message: 'El diff supera el limite de analisis (2 MB de parches); se omitio el escaneo del resto. Se requiere revision humana.' });
+      warnings.push({ id: 'diff-truncated', message: 'El diff supera el limite de analisis (2 MB de parches); se omitio el escaneo del resto. Conviene revisarlo a mano.' });
       review.push({ id: 'large-diff', message: 'Diff demasiado grande para el analisis automatico completo.' });
       break;
     }
@@ -397,8 +397,8 @@ export function analyzePr({ pr, files, trusted }) {
 }
 
 export function computeVerdict({ blocking, needsChanges, review }) {
-  if (blocking.length > 0) return 'BLOCKED';
-  if (needsChanges.length > 0) return 'NEEDS CHANGES';
-  if (review.length > 0) return 'REVIEW REQUIRED';
-  return 'APPROVED FOR MAINTAINER REVIEW';
+  if (blocking.length > 0) return 'Bloqueado';
+  if (needsChanges.length > 0) return 'Faltan cambios';
+  if (review.length > 0) return 'Revisar a mano';
+  return 'Listo para revisión';
 }

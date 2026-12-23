@@ -23,5 +23,5 @@
   { "name": "needs-review", "color": "FBCA04", "description": "Estado: pendiente de revision.", "type": "state" },
   { "name": "needs-changes", "color": "F97316", "description": "Estado: requiere cambios antes de integrarse.", "type": "state" },
   { "name": "blocked", "color": "B91C1C", "description": "Estado: bloqueado por una dependencia o incidencia.", "type": "state" },
-  { "name": "approved", "color": "0E8A16", "description": "Estado: aprobado por un mantenedor humano (no sustituye la revision).", "type": "state" }
+  { "name": "approved", "color": "0E8A16", "description": "Estado: aprobado por un mantenedor (no sustituye la revision).", "type": "state" }
 ]
