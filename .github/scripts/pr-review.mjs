@@ -58,7 +58,7 @@ function renderComment({ verdict, analysis, files, pr, labelEval, suggestions, t
   const sections = [
     ['⛔ Bloqueantes', analysis.blocking.filter((b) => !String(b.id).startsWith('secret-'))],
     ['🛠️ Cambios necesarios', analysis.needsChanges],
-    ['👀 Revisar a mano', analysis.review],
+    ['👀 A revisar', analysis.review],
     ['⚠️ Avisos (no bloquean)', analysis.warnings],
   ];
   for (const [title, items] of sections) {
