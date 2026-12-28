@@ -16,14 +16,14 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.34</version>
+            <version>1.18.48</version>
             <scope>provided</scope>
         </dependency>
 
         <dependency>
             <groupId>net.md-5</groupId>
             <artifactId>bungeecord-api</artifactId>
-            <version>1.12-SNAPSHOT</version>
+            <version>1.21-R0.4</version>
             <scope>system</scope>
             <systemPath>${project.basedir}/../proxy/lib/bungeecord-api-1.12-SNAPSHOT.jar</systemPath>
         </dependency>
