@@ -7,11 +7,16 @@
  * plataforma de GitHub). El pipeline alternativo (pr-pipeline.yml) se dispara
  * con workflow_run cuando termina el CI del PR; este script reconstruye el
  * payload de evento pull_request que consumen label-gate.mjs, pr-review.mjs y
- * notify-pr.mjs desde GITHUB_EVENT_PATH.
+ * notify-pr.mjs.
+ *
+ * El evento se escribe en SYNTH_EVENT_PATH (o pr-event.json en el workspace) y
+ * los pasos consumidores apuntan GITHUB_EVENT_PATH a ese archivo: el archivo de
+ * evento original del runner no conserva las modificaciones entre pasos.
  *
  * No se hace checkout ni lectura del codigo del PR: solo se consulta la API.
  */
 import fs from 'node:fs';
+import path from 'node:path';
 import { readEvent, repoContext, githubApi } from './lib/github.mjs';
 
 /** Construye el payload de evento pull_request a partir del PR de la API. */
@@ -57,12 +62,9 @@ export async function main() {
   const repository = await githubApi(ctx, `/repos/${ctx.owner}/${ctx.repo}`, { allowNotFound: true }).catch(() => null);
   const synthetic = buildSyntheticEvent(pr, repository);
 
-  const eventPath = process.env.GITHUB_EVENT_PATH;
-  if (!eventPath) {
-    throw new Error('GITHUB_EVENT_PATH no definido; no hay donde escribir el evento sinteizado.');
-  }
-  fs.writeFileSync(eventPath, `${JSON.stringify(synthetic, null, 2)}\n`, 'utf8');
-  console.log(`Evento sinteizado para el PR #${number} (head ${(pr.head?.sha || '').slice(0, 7)}); los scripts de revision lo leeran desde GITHUB_EVENT_PATH.`);
+  const outPath = process.env.SYNTH_EVENT_PATH || path.join(process.cwd(), 'pr-event.json');
+  fs.writeFileSync(outPath, `${JSON.stringify(synthetic, null, 2)}\n`, 'utf8');
+  console.log(`Evento sinteizado para el PR #${number} (head ${(pr.head?.sha || '').slice(0, 7)}) en ${outPath}; los pasos de revision lo leen via GITHUB_EVENT_PATH.`);
 }
 
 const isDirectRun = process.argv[1] && /synthesize-pr-event\.mjs$/.test(process.argv[1].replace(/\\/g, '/'));
