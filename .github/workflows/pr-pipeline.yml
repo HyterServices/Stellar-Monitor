@@ -9,6 +9,10 @@ name: PR · Pipeline (workflow_run)
 # se ejecuta desde la rama por defecto (codigo confiable), sin checkout del
 # codigo del PR, y reutiliza los mismos scripts de revision.
 #
+# El evento pull_request se sinteiza a un archivo del workspace (pr-event.json)
+# y cada paso consumidor apunta GITHUB_EVENT_PATH a ese archivo: el archivo de
+# evento original del runner no conserva las modificaciones entre pasos.
+#
 # Cuando GitHub resuelva el problema con pull_request_target, se pueden reactivar
 # los workflows originales y deshabilitar este (para evitar dobles notificaciones).
 
@@ -50,6 +54,7 @@ jobs:
       - name: Sinteizar evento pull_request desde workflow_run
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          SYNTH_EVENT_PATH: ${{ github.workspace }}/pr-event.json
         run: node .github/scripts/synthesize-pr-event.mjs
 
       - name: Notificar PR a Discord
@@ -57,12 +62,14 @@ jobs:
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_PATH: ${{ github.workspace }}/pr-event.json
         run: node .github/scripts/notify-pr.mjs
 
       - name: Validar etiquetas del PR (Label Gate)
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_EVENT_PATH: ${{ github.workspace }}/pr-event.json
         run: node .github/scripts/label-gate.mjs
 
       - name: Analizar PR (Review Bot)
@@ -70,6 +77,7 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_EVENT_PATH: ${{ github.workspace }}/pr-event.json
           REVIEW_RESULT_PATH: review-result.json
         run: node .github/scripts/pr-review.mjs
 
@@ -78,6 +86,7 @@ jobs:
         continue-on-error: true
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_EVENT_PATH: ${{ github.workspace }}/pr-event.json
           REVIEW_RESULT_PATH: review-result.json
         run: node .github/scripts/notify-review.mjs
 
