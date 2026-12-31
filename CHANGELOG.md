@@ -14,6 +14,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - **Auditoría OSV de todos los módulos:** `Security · Audit` resuelve las dependencias `compile`/`runtime` de `api`, `proxy` y `spigot` (antes solo `api`) y las consulta contra OSV. Las dependencias `provided`/`system` (suministradas por el contenedor) no se auditan porque no se incluyen en el JAR del plugin.
 - **Prueba de integración del pipeline de mensajes + arnés manual:** `PidginMessagePipelineTest` cubre `onMessage` → construcción del paquete por id → deserialización → despacho al listener (filtra canal/id/payload inválidos). Se añade `INTEGRACION.md` con el paso a paso del entorno real (Redis + BungeeCord/Spigot) y los escenarios a comprobar antes de una release.
 - **Licencia MIT:** el proyecto se distribuye bajo la licencia MIT (archivo `LICENSE`), con badge en el `README`.
+- **Pipeline de revisión de PRs vía `workflow_run` (`pr-pipeline.yml`):** mientras los workflows `pull_request_target` (Label Gate, Review Bot, Discord PR) fallan con `startup_failure` en este repositorio (incidencia de plataforma, en gestión con GitHub), la revisión se ejecuta al terminar el CI del PR con los mismos scripts confiables de la rama por defecto y sin checkout del código del PR. Nuevo script `synthesize-pr-event.mjs` (reconstruye el evento `pull_request` desde `workflow_run` consultando solo la API) con sus autopruebas. Cuando GitHub resuelva la incidencia, se pueden reactivar los workflows originales y deshabilitar este.
 
 ### Pendiente
 

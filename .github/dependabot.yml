@@ -31,6 +31,16 @@ updates:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-major"
+      # APIs de plataforma con JAR local (scope system): se actualizan
+      # reemplazando el JAR en lib/, nunca con un bump de pom. En semver
+      # "1.12 -> 1.21" parece minor, pero cambia el objetivo de Minecraft/Java
+      # y rompe la coherencia entre <version> y <systemPath>.
+      - dependency-name: "net.md-5:bungeecord-api"
+      - dependency-name: "net.md-5:bungeecord-chat"
+      - dependency-name: "net.md-5:bungeecord-config"
+      - dependency-name: "net.md-5:bungeecord-event"
+      - dependency-name: "net.md-5:bungeecord-protocol"
+      - dependency-name: "net.valorhcf:vspigot-server"
 
   - package-ecosystem: "maven"
     directory: "/api"
@@ -54,6 +64,14 @@ updates:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-major"
+      # Las mismas APIs de plataforma con JAR local (scope system) que en la
+      # raiz: api/pom.xml las declara y nunca deben bump-earse por pom.
+      - dependency-name: "net.md-5:bungeecord-api"
+      - dependency-name: "net.md-5:bungeecord-chat"
+      - dependency-name: "net.md-5:bungeecord-config"
+      - dependency-name: "net.md-5:bungeecord-event"
+      - dependency-name: "net.md-5:bungeecord-protocol"
+      - dependency-name: "net.valorhcf:vspigot-server"
 
   - package-ecosystem: "maven"
     directory: "/proxy"

@@ -38,6 +38,7 @@ import { buildReviewEmbed } from './notify-review.mjs';
 import { buildCiEmbed, isCompilationFailureLog, extractCompileErrorSnippet, stripAnsi } from './notify-ci.mjs';
 import { cleanMarkdown, extractSection, changelogCategory, detectModules, buildTestGuidance, buildChangelogEmbed } from './notify-changelog.mjs';
 import { evaluateAutoMerge, latestCheckRunsByname, REQUIRED_CHECKS as AUTO_MERGE_CHECKS } from './auto-merge-dependabot.mjs';
+import { buildSyntheticEvent } from './synthesize-pr-event.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -650,6 +651,26 @@ await test('apply-branch-protection define checks requeridos y aprobacion de un 
   assert.equal(payload.required_pull_request_reviews.required_approving_review_count, 1);
   assert.equal(payload.required_pull_request_reviews.require_code_owner_reviews, true);
   assert.equal(payload.enforce_admins, false);
+});
+
+await test('synthesize-pr-event arma un evento pull_request consumible por los scripts de revision', () => {
+  const pr = {
+    number: 7,
+    state: 'open',
+    user: { login: 'autor' },
+    head: { sha: 'abc1234def', repo: { full_name: 'HyterServices/Stellar-Monitor' } },
+    base: { sha: '1112223', repo: { full_name: 'HyterServices/Stellar-Monitor' } },
+    labels: [{ name: 'documentation' }],
+  };
+  const event = buildSyntheticEvent(pr, { full_name: 'HyterServices/Stellar-Monitor' });
+  assert.equal(event.action, 'synchronize');
+  assert.equal(event.number, 7);
+  assert.equal(event.pull_request, pr);
+  assert.equal(event.sender.login, 'autor');
+  assert.equal(event.repository.full_name, 'HyterServices/Stellar-Monitor');
+  // Los scripts de revision exigen event.pull_request con estos campos minimos.
+  assert.ok(event.pull_request.head.sha);
+  assert.ok(Array.isArray(event.pull_request.labels));
 });
 
 // ---------------------------------------------------------------------------
